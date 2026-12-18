@@ -1,6 +1,8 @@
 """Menú da web (orde e nomes por idioma) e etiquetas editables da carta/viños."""
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -94,31 +96,48 @@ def _parent_type(parent_name: str) -> MenuItemType | None:
     return _TYPE_BY_PARENT.get((parent_name or "").strip().lower())
 
 
+def _norm(v: str | None) -> str:
+    return (v or "").strip().casefold()
+
+
 def seed_menu_tags(db: Session) -> None:
-    """Garante que cada etiqueta que xa usan os pratos/viños existe como categoría editable."""
-    for parent_name, item_type in (("cocina", MenuItemType.FOOD), ("adega", MenuItemType.WINE)):
-        used = [
-            c.strip()
-            for (c,) in db.execute(select(MenuItem.category).where(MenuItem.type == item_type).distinct()).all()
-            if c and c.strip() and c.strip() != "Outros"
-        ]
-        if not used:
-            continue
-        # Se xa hai un pai co alias ("vino"), úsase ese.
-        parents = db.execute(select(MenuCategory).where(MenuCategory.parent_id.is_(None))).scalars().all()
-        parent = next((p for p in parents if _parent_type(p.category) == item_type), None)
-        if parent is None:
-            parent = MenuCategory(category=parent_name, subcategory=None, orden=0, parent_id=None)
-            db.add(parent)
-            db.flush()
-        kids = db.execute(select(MenuCategory).where(MenuCategory.parent_id == parent.id)).scalars().all()
-        known = {k.subcategory for k in kids}
-        orden = max([k.orden for k in kids], default=0)
-        for name in sorted(used):
-            if name not in known:
+    """Garante que cada etiqueta que xa usan os pratos/viños existe como categoría editable.
+
+    Nunca debe romper o arranque: compara sen maiúsculas/espazos (como fai a colación de MySQL)
+    e, se algo falla, desfai e segue.
+    """
+    try:
+        for parent_name, item_type in (("cocina", MenuItemType.FOOD), ("adega", MenuItemType.WINE)):
+            used = {
+                c.strip(): None
+                for (c,) in db.execute(select(MenuItem.category).where(MenuItem.type == item_type).distinct()).all()
+                if c and c.strip() and c.strip() != "Outros"
+            }
+            if not used:
+                continue
+            all_rows = db.execute(select(MenuCategory)).scalars().all()
+            parent = next(
+                (p for p in all_rows if p.parent_id is None and _parent_type(p.category) == item_type),
+                None,
+            )
+            if parent is None:
+                parent = MenuCategory(category=parent_name, subcategory=None, orden=0, parent_id=None)
+                db.add(parent)
+                db.flush()
+                all_rows.append(parent)
+            # Calquera fila con ese par (categoría, subcategoría) conta como existente, sexa cal for o seu pai.
+            known = {(_norm(r.category), _norm(r.subcategory)) for r in all_rows if r.subcategory}
+            orden = max([r.orden for r in all_rows if r.parent_id == parent.id], default=0)
+            for name in sorted(used):
+                if (_norm(parent.category), _norm(name)) in known:
+                    continue
                 orden += 1
                 db.add(MenuCategory(category=parent.category, subcategory=name, orden=orden, parent_id=parent.id))
-    db.commit()
+                known.add((_norm(parent.category), _norm(name)))
+        db.commit()
+    except Exception:  # noqa: BLE001 - o sementado é un extra; nunca debe impedir que a API arranque
+        db.rollback()
+        logging.getLogger(__name__).exception("seed_menu_tags failed; skipping")
 
 
 def _tag_or_404(db: Session, tag_id: int) -> MenuCategory:
