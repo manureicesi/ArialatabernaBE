@@ -9,10 +9,12 @@ from fastapi.responses import JSONResponse
 
 from app.db import Base, engine
 from app.db import SessionLocal
-from app.models import AppConfig
+from app.models import AppConfig, Event, EventCategory
+from sqlalchemy import select
 from app.routers.admin_api import router as admin_router
 from app.routers.public_api import router as public_router
 from app.routers.session_api import router as session_router
+from app.routers.gallery_api import admin_router as gallery_admin_router, public_router as gallery_public_router
 from app.maintenance import MAINTENANCE_KEY, MAINTENANCE_MESSAGE_KEY, get_maintenance_state, has_admin_session
 from app.settings import settings
 
@@ -54,6 +56,31 @@ DEFAULT_CONFIG = {
 }
 
 
+DEFAULT_EVENT_CATEGORIES = [
+    "Exposición",
+    "Zona dos viños",
+    "Cata",
+    "[·] de encontro",
+    "Concerto",
+    "Arte escénica",
+    "Humor",
+    "Palabra dita e escrita",
+]
+
+
+def _seed_event_categories(db) -> None:
+    """Primeira vez: categorías por defecto + as que xa usen os eventos existentes (para non deixar ningunha orfa)."""
+    if db.execute(select(EventCategory.id).limit(1)).first():
+        return
+    names = list(DEFAULT_EVENT_CATEGORIES)
+    for (used,) in db.execute(select(Event.category).distinct()).all():
+        if used and used not in names:
+            names.append(used)
+    for position, name in enumerate(names, start=1):
+        db.add(EventCategory(name=name, position=position))
+    db.commit()
+
+
 @app.on_event("startup")
 def _startup():
     Base.metadata.create_all(bind=engine)
@@ -64,6 +91,8 @@ def _startup():
             if not db.get(AppConfig, key):
                 db.add(AppConfig(key=key, value=value))
         db.commit()
+
+        _seed_event_categories(db)
     finally:
         db.close()
 
@@ -117,5 +146,7 @@ def readyz():
 
 
 app.include_router(session_router)
+app.include_router(gallery_public_router)
+app.include_router(gallery_admin_router)
 app.include_router(public_router)
 app.include_router(admin_router)

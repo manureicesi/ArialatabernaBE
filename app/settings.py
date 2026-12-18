@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 12
 
     cors_origins: str = ""
+    max_upload_mb: int = 15
     reservation_slot_capacity: int = 3
 
     admin_email: str | None = None

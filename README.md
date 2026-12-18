@@ -30,6 +30,19 @@ Editable no CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/{key}`:
 
 As claves que falten créanse soas ao arrancar a API.
 
+## Fotos, galería e portadas
+
+- As fotos gárdanse na base de datos (non hai que montar volumes). Ao subilas, o servidor valida que sexan imaxes de verdade, corrixe a orientación, limita o lado maior a 2400 px e crea unha miniatura (640 px). Só se serve JPEG ou PNG (nunca o ficheiro orixinal).
+- Cada foto ten unha ligazón interna aleatoria: `/api/v1/photos/{uid}/file` (e `/thumb`).
+- `MAX_UPLOAD_MB` (default 15): tamaño máximo por foto. Se hai un nginx/proxy diante da API, sube tamén o seu `client_max_body_size`.
+- Público: `GET /api/v1/gallery`, `GET /api/v1/covers`.
+- Admin: `GET/POST /admin/photos`, `PUT /admin/photos/{id}`, `POST /admin/photos/move`, `POST /admin/photos/delete`, `PUT /admin/covers`, `GET/POST/PUT/DELETE /admin/photo-folders`.
+- Carpetas ocultas (`isPublic: false`) non saen na galería pública. Ao borrar unha carpeta, as súas fotos pasan a "sen carpeta".
+
+## Categorías de eventos
+
+Edítanse no CMR (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-categories`, `PUT /admin/event-categories/order`. Ao renomear, actualízanse os eventos; non se pode borrar unha categoría que teña eventos. Opcionalmente cada unha ten nome en castelán e inglés. Público: `GET /api/v1/event-categories`.
+
 ## Modo mantemento
 
 - Actívase coa clave de configuración `modo-mantenimiento` (`true`/`false`), desde o CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/modo-mantenimiento`.

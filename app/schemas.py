@@ -339,3 +339,100 @@ class SessionOut(BaseModel):
 
 
 MenuCategoryItem.model_rebuild()
+
+
+# --- Fotos / galería ---
+
+class PhotoOut(BaseModel):
+    id: int
+    uid: str
+    filename: str
+    width: int
+    height: int
+    sizeBytes: int
+    folderId: int | None = None
+    isCover: bool = False
+    coverOrder: int = 0
+    url: str
+    thumbUrl: str
+    createdAt: datetime
+
+
+class PhotoFolderOut(BaseModel):
+    id: int
+    name: str
+    position: int
+    isPublic: bool
+    count: int = 0
+
+
+class PhotoFolderCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    isPublic: bool = True
+
+
+class PhotoFolderUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    name: str | None = Field(None, min_length=1, max_length=120)
+    isPublic: bool | None = None
+
+
+class PhotoUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    filename: str | None = Field(None, min_length=1, max_length=255)
+    # Distínguese "non enviado" de null (= mover a "sen carpeta") con model_fields_set.
+    folderId: int | None = None
+
+
+class PhotosMove(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+    folderId: int | None = None
+
+
+class PhotosDelete(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+
+
+class CoversSet(BaseModel):
+    ids: list[int] = Field(default_factory=list, max_length=50)
+
+
+class PublicPhoto(BaseModel):
+    id: str
+    folderId: int | None = None
+    width: int
+    height: int
+    url: str
+    thumbUrl: str
+
+
+class PublicFolder(BaseModel):
+    id: int
+    name: str
+    count: int
+
+
+class GalleryResponse(BaseModel):
+    folders: list[PublicFolder]
+    photos: list[PublicPhoto]
+
+
+class EventCategoryOut(BaseModel):
+    id: int
+    name: str
+    nameEs: str | None = None
+    nameEn: str | None = None
+    position: int
+    eventCount: int = 0
+
+
+class EventCategoryIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    nameEs: str | None = Field(None, max_length=100)
+    nameEn: str | None = Field(None, max_length=100)
+
+
+class EventCategoriesOrder(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=200)
