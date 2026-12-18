@@ -45,6 +45,8 @@ DEFAULT_CONFIG = {
     "telefono-contacto": "",
     "mail-contacto": "@",
     "horario": "",
+    "direccion": "Zona dos Viños, A Estrada",
+    "url-google-maps": "",
     "url-img-hone": "",
     "url-hone": "",
     MAINTENANCE_KEY: "false",

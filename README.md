@@ -20,6 +20,16 @@ Backend de Ariala Taberna.
 - `SESSION_SECRET` (opcional; segredo para firmar a cookie de sesión do CMR. Por defecto derívase das credenciais admin)
 - `SESSION_TTL_HOURS` (default: 12)
 
+## Configuración da web (táboa `app_config`)
+
+Editable no CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/{key}`:
+
+- `direccion`: enderezo en texto que se amosa na web (por defecto `Zona dos Viños, A Estrada`).
+- `url-google-maps`: ligazón a Google Maps (`https://maps.app.goo.gl/...` ou `https://www.google.com/maps/...`). Se está baleira, o enderezo amósase sen ligazón.
+- `telefono-contacto`, `mail-contacto`, `horario`, `reserva-activa`, `url-img-hone`, `url-hone`.
+
+As claves que falten créanse soas ao arrancar a API.
+
 ## Modo mantemento
 
 - Actívase coa clave de configuración `modo-mantenimiento` (`true`/`false`), desde o CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/modo-mantenimiento`.
