@@ -75,6 +75,9 @@ class MenuCategoryItem(BaseModel):
     category: str
     subcategory: str | None = None
     orden: int
+    nameEs: str | None = None
+    nameEn: str | None = None
+    itemCount: int | None = None
     children: list["MenuCategoryItem"] = []
 
 
@@ -436,3 +439,33 @@ class EventCategoryIn(BaseModel):
 
 class EventCategoriesOrder(BaseModel):
     ids: list[int] = Field(..., min_length=1, max_length=200)
+
+
+class MenuCategoryUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    subcategory: str | None = Field(None, min_length=1, max_length=150)
+    nameEs: str | None = Field(None, max_length=150)
+    nameEn: str | None = Field(None, max_length=150)
+
+
+class MenuCategoryOrder(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=300)
+
+
+class NavItemOut(BaseModel):
+    key: str
+    labelGl: str | None = None
+    labelEs: str | None = None
+    labelEn: str | None = None
+
+
+class NavItemIn(BaseModel):
+    key: str = Field(..., max_length=30)
+    labelGl: str | None = Field(None, max_length=60)
+    labelEs: str | None = Field(None, max_length=60)
+    labelEn: str | None = Field(None, max_length=60)
+
+
+class NavUpdate(BaseModel):
+    items: list[NavItemIn] = Field(..., min_length=1, max_length=30)

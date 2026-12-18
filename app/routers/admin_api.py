@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.db import get_db
 from app.models import AppConfig, MenuItem, MenuItemType, ProjectContact, ScheduleDay, ServiceWindow, Event, Reservation, ReservationStatus, Customer
-from app.models import MenuCategory
+from app.models import MenuCategory, MenuCategoryI18n
 from app.schemas import (
     ConfigItem,
     CustomerOut,
@@ -176,6 +176,7 @@ def create_menu_category(payload: MenuCategoryCreate, db: Session = Depends(get_
 def list_menu_categories(db: Session = Depends(get_db)):
     rows = db.execute(select(MenuCategory).order_by(MenuCategory.orden.asc(), MenuCategory.id.asc())).scalars().all()
 
+    _i18n = {t.category_id: (t.name_es, t.name_en) for t in db.execute(select(MenuCategoryI18n)).scalars().all()}
     parents = [r for r in rows if r.parent_id is None]
     children_by_parent: dict[int, list[MenuCategory]] = {}
     for r in rows:
@@ -192,26 +193,13 @@ def list_menu_categories(db: Session = Depends(get_db)):
                 subcategory=None,
                 orden=p.orden,
                 children=[
-                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, children=[])
+                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, nameEs=_i18n.get(k.id, (None, None))[0], nameEn=_i18n.get(k.id, (None, None))[1], children=[])
                     for k in kids
                 ],
             )
         )
 
     return out
-
-
-@router.delete("/menu/categories/{subcategory_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_menu_subcategory(subcategory_id: int, db: Session = Depends(get_db)):
-    sub = db.execute(select(MenuCategory).where(MenuCategory.id == subcategory_id)).scalar_one_or_none()
-    if not sub:
-        raise HTTPException(status_code=404, detail="Not found")
-    if sub.parent_id is None:
-        raise HTTPException(status_code=400, detail="Cannot delete parent category")
-
-    db.delete(sub)
-    db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/menu/{item_id}", status_code=status.HTTP_204_NO_CONTENT)

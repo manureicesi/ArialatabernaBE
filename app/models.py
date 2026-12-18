@@ -224,3 +224,25 @@ class EventCategory(Base):
     name_es: Mapped[str | None] = mapped_column(String(100), nullable=True)
     name_en: Mapped[str | None] = mapped_column(String(100), nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+
+
+class MenuCategoryI18n(Base):
+    """Nome da etiqueta do menú/viños noutros idiomas. O nome base (galego) vive en MenuCategory.subcategory."""
+
+    __tablename__ = "menu_category_i18n"
+
+    category_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    name_es: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(150), nullable=True)
+
+
+class NavItem(Base):
+    """Entradas do menú da web: orde e nome mostrable por idioma (null = texto por defecto do idioma)."""
+
+    __tablename__ = "nav_items"
+
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    label_gl: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_es: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
