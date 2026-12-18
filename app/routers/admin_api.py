@@ -12,6 +12,7 @@ from app.auth import require_admin
 from app.db import get_db
 from app.models import AppConfig, MenuItem, MenuItemType, ProjectContact, ScheduleDay, ServiceWindow, Event, Reservation, ReservationStatus, Customer
 from app.models import MenuCategory, MenuCategoryI18n
+from app.routers.site_api import _item_count, seed_menu_tags
 from app.schemas import (
     ConfigItem,
     CustomerOut,
@@ -174,6 +175,7 @@ def create_menu_category(payload: MenuCategoryCreate, db: Session = Depends(get_
 
 @router.get("/menu/categories", response_model=list[MenuCategoryItem])
 def list_menu_categories(db: Session = Depends(get_db)):
+    seed_menu_tags(db)  # etiquetas xa usadas por pratos/viños pero aínda sen fila
     rows = db.execute(select(MenuCategory).order_by(MenuCategory.orden.asc(), MenuCategory.id.asc())).scalars().all()
 
     _i18n = {t.category_id: (t.name_es, t.name_en) for t in db.execute(select(MenuCategoryI18n)).scalars().all()}
@@ -193,7 +195,7 @@ def list_menu_categories(db: Session = Depends(get_db)):
                 subcategory=None,
                 orden=p.orden,
                 children=[
-                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, nameEs=_i18n.get(k.id, (None, None))[0], nameEn=_i18n.get(k.id, (None, None))[1], children=[])
+                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, nameEs=_i18n.get(k.id, (None, None))[0], nameEn=_i18n.get(k.id, (None, None))[1], itemCount=_item_count(db, p, k.subcategory or ""), children=[])
                     for k in kids
                 ],
             )
