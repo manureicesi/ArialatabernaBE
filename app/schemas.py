@@ -455,6 +455,7 @@ class MenuCategoryOrder(BaseModel):
 
 class NavItemOut(BaseModel):
     key: str
+    visible: bool = True
     labelGl: str | None = None
     labelEs: str | None = None
     labelEn: str | None = None
@@ -462,6 +463,7 @@ class NavItemOut(BaseModel):
 
 class NavItemIn(BaseModel):
     key: str = Field(..., max_length=30)
+    visible: bool = True
     labelGl: str | None = Field(None, max_length=60)
     labelEs: str | None = Field(None, max_length=60)
     labelEn: str | None = Field(None, max_length=60)

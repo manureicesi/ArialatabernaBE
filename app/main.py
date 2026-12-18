@@ -82,9 +82,26 @@ def _seed_event_categories(db) -> None:
     db.commit()
 
 
+def _add_missing_columns() -> None:
+    """create_all non modifica táboas existentes: engade as columnas novas que falten (sen migracións)."""
+    from sqlalchemy import inspect, text
+
+    wanted = {"nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")]}
+    insp = inspect(engine)
+    for table, cols in wanted.items():
+        if not insp.has_table(table):
+            continue
+        existing = {c["name"] for c in insp.get_columns(table)}
+        for name, ddl in cols:
+            if name not in existing:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
 @app.on_event("startup")
 def _startup():
     Base.metadata.create_all(bind=engine)
+    _add_missing_columns()
 
     db = SessionLocal()
     try:

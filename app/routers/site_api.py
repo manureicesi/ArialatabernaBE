@@ -40,7 +40,7 @@ def seed_nav_items(db: Session) -> None:
 
 
 def _nav_out(n: NavItem) -> NavItemOut:
-    return NavItemOut(key=n.key, labelGl=n.label_gl, labelEs=n.label_es, labelEn=n.label_en)
+    return NavItemOut(key=n.key, visible=bool(n.visible) if n.visible is not None else True, labelGl=n.label_gl, labelEs=n.label_es, labelEn=n.label_en)
 
 
 def _nav_list(db: Session) -> list[NavItemOut]:
@@ -72,6 +72,7 @@ def update_nav(payload: NavUpdate, db: Session = Depends(get_db)):
     for pos, item in enumerate(payload.items, start=1):
         row = rows.get(item.key) or NavItem(key=item.key)
         row.position = pos
+        row.visible = True if item.key == "home" else item.visible  # o inicio non se pode ocultar
         row.label_gl = _clean(item.labelGl)
         row.label_es = _clean(item.labelEs)
         row.label_en = _clean(item.labelEn)

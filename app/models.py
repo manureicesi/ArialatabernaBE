@@ -246,3 +246,4 @@ class NavItem(Base):
     label_gl: Mapped[str | None] = mapped_column(String(60), nullable=True)
     label_es: Mapped[str | None] = mapped_column(String(60), nullable=True)
     label_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
