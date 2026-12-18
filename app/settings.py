@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     admin_username: str
     admin_password: str
 
-    # Segredo para firmar a cookie de sesión do CMR (por defecto derívase das credenciais admin)
+    # Segredo para firmar a cookie de sesión do CRM (por defecto derívase das credenciais admin)
     session_secret: str | None = None
     session_ttl_hours: int = 12
 

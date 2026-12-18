@@ -45,7 +45,7 @@ def check_credentials(username: str, password: str) -> bool:
 
 
 def require_admin(request: Request, credentials: HTTPBasicCredentials | None = Depends(security)):
-    """Acepta Basic Auth ou a cookie de sesión do CMR.
+    """Acepta Basic Auth ou a cookie de sesión do CRM.
 
     A cookie só se acepta xunto coa cabeceira ``X-Requested-With`` (que un
     formulario doutro sitio non pode enviar) como protección contra CSRF.

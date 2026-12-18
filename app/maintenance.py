@@ -2,7 +2,7 @@
 
 Cando a clave de configuración ``modo-mantenimiento`` está activa, a API
 pública responde 503 a calquera visitante. Os administradores que inician
-sesión no CMR reciben unha cookie de sesión firmada (HttpOnly) que lles
+sesión no CRM reciben unha cookie de sesión firmada (HttpOnly) que lles
 permite seguir vendo a web con normalidade.
 """
 

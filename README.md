@@ -17,12 +17,12 @@ Backend de Ariala Taberna.
 - `ADMIN_PASSWORD`
 - `CORS_ORIGINS` (separadas por coma)
 - `RESERVATION_SLOT_CAPACITY` (default: 10)
-- `SESSION_SECRET` (opcional; segredo para firmar a cookie de sesión do CMR. Por defecto derívase das credenciais admin)
+- `SESSION_SECRET` (opcional; segredo para firmar a cookie de sesión do CRM. Por defecto derívase das credenciais admin)
 - `SESSION_TTL_HOURS` (default: 12)
 
 ## Configuración da web (táboa `app_config`)
 
-Editable no CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/{key}`:
+Editable no CRM (pestana *Config*) ou con `PUT /api/v1/admin/config/{key}`:
 
 - `direccion`: enderezo en texto que se amosa na web (por defecto `Zona dos Viños, A Estrada`).
 - `url-google-maps`: ligazón a Google Maps (`https://maps.app.goo.gl/...` ou `https://www.google.com/maps/...`). Se está baleira, o enderezo amósase sen ligazón.
@@ -41,14 +41,14 @@ As claves que falten créanse soas ao arrancar a API.
 
 ## Categorías de eventos
 
-Edítanse no CMR (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-categories`, `PUT /admin/event-categories/order`. Ao renomear, actualízanse os eventos; non se pode borrar unha categoría que teña eventos. Opcionalmente cada unha ten nome en castelán e inglés. Público: `GET /api/v1/event-categories`.
+Edítanse no CRM (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-categories`, `PUT /admin/event-categories/order`. Ao renomear, actualízanse os eventos; non se pode borrar unha categoría que teña eventos. Opcionalmente cada unha ten nome en castelán e inglés. Público: `GET /api/v1/event-categories`.
 
 ## Modo mantemento
 
-- Actívase coa clave de configuración `modo-mantenimiento` (`true`/`false`), desde o CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/modo-mantenimiento`.
+- Actívase coa clave de configuración `modo-mantenimiento` (`true`/`false`), desde o CRM (pestana *Config*) ou con `PUT /api/v1/admin/config/modo-mantenimiento`.
 - `mensaje-mantenimiento` (opcional) é o texto que ven os visitantes.
 - Mentres está activo, a API pública responde `503` (`{"error": {"code": "MAINTENANCE"}}`) agás `/api/v1/status`, `/api/v1/config`, `/api/v1/auth/*` e `/api/v1/admin/*`.
-- Ao iniciar sesión no CMR (`POST /api/v1/auth/session` con Basic Auth) o backend fixa unha cookie HttpOnly firmada; con ela a web vese con normalidade aínda en mantemento. `DELETE /api/v1/auth/session` pecha a sesión.
+- Ao iniciar sesión no CRM (`POST /api/v1/auth/session` con Basic Auth) o backend fixa unha cookie HttpOnly firmada; con ela a web vese con normalidade aínda en mantemento. `DELETE /api/v1/auth/session` pecha a sesión.
 
 ## Endpoints públicos
 
