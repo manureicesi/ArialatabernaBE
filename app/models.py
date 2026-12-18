@@ -4,7 +4,8 @@ import enum
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, DateTime, Boolean, Text, Enum, ForeignKey, UniqueConstraint
+from sqlalchemy import String, Integer, DateTime, Boolean, Text, Enum, ForeignKey, UniqueConstraint, LargeBinary
+from sqlalchemy.dialects.mysql import LONGBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -174,3 +175,78 @@ class Customer(Base):
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# LONGBLOB en MySQL (o BLOB normal só chega a 64 KB); noutros motores, o tipo xenérico.
+BigBinary = LargeBinary().with_variant(LONGBLOB(), "mysql")
+
+
+class PhotoFolder(Base):
+    __tablename__ = "photo_folders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class Photo(Base):
+    __tablename__ = "photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Identificador aleatorio para as URL públicas (non se poden adiviñar polo id).
+    uid: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    folder_id: Mapped[int | None] = mapped_column(ForeignKey("photo_folders.id"), nullable=True, index=True)
+
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(50))
+    thumb_content_type: Mapped[str] = mapped_column(String(50))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+
+    # deferred: as listaxes non cargan os bytes das imaxes.
+    data: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
+    thumb: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
+
+    is_cover: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    cover_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    # False = imaxe interna (ex. foto dun prato/viño): ten URL propia pero non aparece na galería.
+    in_gallery: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class EventCategory(Base):
+    __tablename__ = "event_categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    name_es: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+
+
+class MenuCategoryI18n(Base):
+    """Nome da etiqueta do menú/viños noutros idiomas. O nome base (galego) vive en MenuCategory.subcategory."""
+
+    __tablename__ = "menu_category_i18n"
+
+    category_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    name_es: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(150), nullable=True)
+
+
+class NavItem(Base):
+    """Entradas do menú da web: orde e nome mostrable por idioma (null = texto por defecto do idioma)."""
+
+    __tablename__ = "nav_items"
+
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    label_gl: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_es: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")

@@ -4,6 +4,7 @@ services:
   db:
     image: mysql:8.4
     container_name: ariala_taberna_db
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: ariala
       MYSQL_USER: ariala
@@ -13,10 +14,16 @@ services:
       - "127.0.0.1:3306:3306"
     volumes:
       - ariala_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   api:
     build: .
     container_name: ariala_taberna_api
+    restart: unless-stopped
     environment:
       DATABASE_URL: mysql+pymysql://ariala:ariala@db:3306/ariala
       ADMIN_USERNAME: admin
@@ -27,7 +34,8 @@ services:
     ports:
       - "8001:8000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
 volumes:
   ariala_mysql:

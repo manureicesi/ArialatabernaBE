@@ -12,7 +12,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import MenuItem, MenuItemType, ScheduleDay, ServiceWindow, Reservation, ReservationStatus, ProjectContact, Event, AppConfig, MenuCategory, Customer
+from app.models import MenuItem, MenuItemType, ScheduleDay, ServiceWindow, Reservation, ReservationStatus, ProjectContact, Event, AppConfig, MenuCategory, MenuCategoryI18n, Customer
 from app.schemas import (
     MenuResponse,
     FoodItem,
@@ -239,6 +239,7 @@ def get_menu_categories(category: str | None = None, db: Session = Depends(get_d
 
     rows = db.execute(stmt).scalars().all()
 
+    _i18n = {t.category_id: (t.name_es, t.name_en) for t in db.execute(select(MenuCategoryI18n)).scalars().all()}
     parents = [r for r in rows if r.parent_id is None]
     children_by_parent: dict[int, list[MenuCategory]] = {}
     for r in rows:
@@ -255,7 +256,7 @@ def get_menu_categories(category: str | None = None, db: Session = Depends(get_d
                 subcategory=None,
                 orden=p.orden,
                 children=[
-                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, children=[])
+                    MenuCategoryItem(id=k.id, category=k.category, subcategory=k.subcategory, orden=k.orden, nameEs=_i18n.get(k.id, (None, None))[0], nameEn=_i18n.get(k.id, (None, None))[1], children=[])
                     for k in kids
                 ],
             )
