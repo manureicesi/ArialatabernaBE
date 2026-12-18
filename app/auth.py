@@ -1,3 +1,5 @@
+import base64
+import binascii
 import secrets
 
 from fastapi import Depends, HTTPException, Request, status
@@ -7,7 +9,33 @@ from app.maintenance import has_admin_session
 from app.settings import settings
 
 
-security = HTTPBasic(auto_error=False)
+class Utf8HTTPBasic(HTTPBasic):
+    """HTTPBasic que acepta usuario/contrasinal con caracteres non ASCII (ñ, €, tiles...).
+
+    O HTTPBasic de FastAPI decodifica as credenciais como ASCII e rexeita
+    calquera contrasinal con eses caracteres.
+    """
+
+    async def __call__(self, request: Request) -> HTTPBasicCredentials | None:  # type: ignore[override]
+        header = request.headers.get("authorization", "")
+        scheme, _, param = header.partition(" ")
+        if scheme.lower() != "basic" or not param:
+            return None
+        try:
+            raw = base64.b64decode(param.strip(), validate=True)
+        except (ValueError, binascii.Error):
+            return None
+        try:
+            decoded = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            decoded = raw.decode("latin-1")
+        username, sep, password = decoded.partition(":")
+        if not sep:
+            return None
+        return HTTPBasicCredentials(username=username, password=password)
+
+
+security = Utf8HTTPBasic(auto_error=False)
 
 
 def check_credentials(username: str, password: str) -> bool:
