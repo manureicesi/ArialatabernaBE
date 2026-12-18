@@ -17,9 +17,19 @@ Backend de Ariala Taberna.
 - `ADMIN_PASSWORD`
 - `CORS_ORIGINS` (separadas por coma)
 - `RESERVATION_SLOT_CAPACITY` (default: 10)
+- `SESSION_SECRET` (opcional; segredo para firmar a cookie de sesión do CMR. Por defecto derívase das credenciais admin)
+- `SESSION_TTL_HOURS` (default: 12)
+
+## Modo mantemento
+
+- Actívase coa clave de configuración `modo-mantenimiento` (`true`/`false`), desde o CMR (pestana *Config*) ou con `PUT /api/v1/admin/config/modo-mantenimiento`.
+- `mensaje-mantenimiento` (opcional) é o texto que ven os visitantes.
+- Mentres está activo, a API pública responde `503` (`{"error": {"code": "MAINTENANCE"}}`) agás `/api/v1/status`, `/api/v1/config`, `/api/v1/auth/*` e `/api/v1/admin/*`.
+- Ao iniciar sesión no CMR (`POST /api/v1/auth/session` con Basic Auth) o backend fixa unha cookie HttpOnly firmada; con ela a web vese con normalidade aínda en mantemento. `DELETE /api/v1/auth/session` pecha a sesión.
 
 ## Endpoints públicos
 
+- `GET /api/v1/status` (estado do modo mantemento)
 - `GET /api/v1/menu`
 - `GET /api/v1/menu/food`
 - `GET /api/v1/menu/wines`

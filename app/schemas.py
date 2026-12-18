@@ -327,4 +327,15 @@ class ConfigListResponse(BaseModel):
     items: list[ConfigItem]
 
 
+class SiteStatusOut(BaseModel):
+    maintenance: bool
+    message: str | None = None
+    adminPreview: bool = False
+
+
+class SessionOut(BaseModel):
+    authenticated: bool
+    username: str | None = None
+
+
 MenuCategoryItem.model_rebuild()

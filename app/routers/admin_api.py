@@ -35,6 +35,7 @@ from app.schemas import (
 )
 from app.utils import eur_to_cents, event_public_id, reservation_public_id
 from app.mailer import send_templated_email_async
+from app.maintenance import invalidate_maintenance_cache
 
 
 _logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ def set_config(key: str, payload: ConfigItem, db: Session = Depends(get_db)):
     db.add(item)
     db.commit()
     db.refresh(item)
+    invalidate_maintenance_cache()
     return ConfigItem(key=item.key, value=item.value)
 
 
