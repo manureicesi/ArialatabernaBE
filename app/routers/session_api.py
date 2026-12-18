@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPBasicCredentials
 
 from app.auth import check_credentials, security
+from app.ratelimit import ensure_not_locked, limiter
 from app.maintenance import (
     SESSION_COOKIE,
     create_session_token,
@@ -31,8 +32,11 @@ def site_status(request: Request):
 
 @router.post("/auth/session", response_model=SessionOut)
 def create_session(request: Request, response: Response, credentials: HTTPBasicCredentials | None = Depends(security)):
+    ip = ensure_not_locked(request)
     if credentials is None or not check_credentials(credentials.username, credentials.password):
+        limiter.failure(ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
+    limiter.success(ip)
 
     response.set_cookie(
         key=SESSION_COOKIE,

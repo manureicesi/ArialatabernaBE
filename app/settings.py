@@ -13,6 +13,9 @@ class Settings(BaseSettings):
 
     cors_origins: str = ""
     max_upload_mb: int = 15
+    # Límite de intentos de login fallidos por IP
+    login_max_attempts: int = 5
+    login_lockout_minutes: int = 15
     reservation_slot_capacity: int = 3
 
     admin_email: str | None = None

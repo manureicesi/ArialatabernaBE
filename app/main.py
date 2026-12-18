@@ -14,6 +14,7 @@ from sqlalchemy import select
 from app.routers.admin_api import router as admin_router
 from app.routers.public_api import router as public_router
 from app.routers.session_api import router as session_router
+from app.menu_images import migrate_menu_images
 from app.routers.site_api import admin_router as site_admin_router, public_router as site_public_router, seed_menu_tags, seed_nav_items
 from app.routers.gallery_api import admin_router as gallery_admin_router, public_router as gallery_public_router
 from app.maintenance import MAINTENANCE_KEY, MAINTENANCE_MESSAGE_KEY, get_maintenance_state, has_admin_session
@@ -86,7 +87,10 @@ def _add_missing_columns() -> None:
     """create_all non modifica táboas existentes: engade as columnas novas que falten (sen migracións)."""
     from sqlalchemy import inspect, text
 
-    wanted = {"nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")]}
+    wanted = {
+        "nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")],
+        "photos": [("in_gallery", "BOOLEAN NOT NULL DEFAULT 1")],
+    }
     insp = inspect(engine)
     for table, cols in wanted.items():
         if not insp.has_table(table):
@@ -113,6 +117,7 @@ def _startup():
         _seed_event_categories(db)
         seed_nav_items(db)
         seed_menu_tags(db)
+        migrate_menu_images(db)
     finally:
         db.close()
 

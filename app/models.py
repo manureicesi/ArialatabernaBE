@@ -213,6 +213,9 @@ class Photo(Base):
     is_cover: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     cover_order: Mapped[int] = mapped_column(Integer, default=0)
 
+    # False = imaxe interna (ex. foto dun prato/viño): ten URL propia pero non aparece na galería.
+    in_gallery: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
 
 

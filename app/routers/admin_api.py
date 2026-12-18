@@ -4,7 +4,9 @@ import logging
 
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+import os
+
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
@@ -12,6 +14,9 @@ from app.auth import require_admin
 from app.db import get_db
 from app.models import AppConfig, MenuItem, MenuItemType, ProjectContact, ScheduleDay, ServiceWindow, Event, Reservation, ReservationStatus, Customer
 from app.models import MenuCategory, MenuCategoryI18n
+from app.images import InvalidImage
+from app.menu_images import normalize_image_url, photo_url, release_menu_image, store_menu_image
+from app.settings import settings
 from app.routers.site_api import _item_count, seed_menu_tags
 from app.schemas import (
     ConfigItem,
@@ -68,6 +73,32 @@ def set_config(key: str, payload: ConfigItem, db: Session = Depends(get_db)):
     return ConfigItem(key=item.key, value=item.value)
 
 
+def _image_or_400(db: Session, url: str | None) -> str | None:
+    """Imaxes en base64 -> ficheiro interno; o item só garda a URL."""
+    try:
+        return normalize_image_url(db, url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/menu/image", status_code=status.HTTP_201_CREATED)
+def upload_menu_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Sube a foto dun prato/viño. Devolve a URL interna para poñela en `imageUrl`; non sae na galería."""
+    limit = settings.max_upload_mb * 1024 * 1024
+    raw = file.file.read(limit + 1)
+    if len(raw) > limit:
+        raise HTTPException(status_code=413, detail=f"A imaxe supera o límite de {settings.max_upload_mb} MB")
+    if not raw:
+        raise HTTPException(status_code=400, detail="Ficheiro baleiro")
+    name = os.path.basename((file.filename or "menu").replace("\\", "/")).strip() or "menu"
+    try:
+        photo = store_menu_image(db, raw, name)
+    except InvalidImage as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    db.commit()
+    return {"url": photo_url(photo.uid), "thumbUrl": f"/api/v1/photos/{photo.uid}/thumb"}
+
+
 @router.post("/menu/food", status_code=status.HTTP_201_CREATED)
 def create_food(payload: AdminFoodCreate, db: Session = Depends(get_db)):
     item = MenuItem(
@@ -76,7 +107,7 @@ def create_food(payload: AdminFoodCreate, db: Session = Depends(get_db)):
         description=payload.description,
         category=payload.category,
         price_cents=eur_to_cents(payload.price),
-        image_url=payload.imageUrl,
+        image_url=_image_or_400(db, payload.imageUrl),
         is_active=True,
     )
     db.add(item)
@@ -97,7 +128,7 @@ def create_wine(payload: AdminWineCreate, db: Session = Depends(get_db)):
         grapes=payload.grapes,
         glass_price_cents=eur_to_cents(payload.glassPrice),
         bottle_price_cents=eur_to_cents(payload.bottlePrice),
-        image_url=payload.imageUrl,
+        image_url=_image_or_400(db, payload.imageUrl),
         is_active=True,
     )
     db.add(item)
@@ -226,7 +257,10 @@ def delete_menu_item(item_id: str, db: Session = Depends(get_db)):
     if not item:
         raise HTTPException(status_code=404, detail="Not found")
 
+    old_url = item.image_url
     db.delete(item)
+    db.flush()
+    release_menu_image(db, old_url)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -265,7 +299,11 @@ def update_menu_item(item_id: str, payload: AdminFoodUpdate | AdminWineUpdate, d
     if _should_update("description"):
         item.description = payload.description
     if _should_update("imageUrl"):
-        item.image_url = payload.imageUrl
+        old_url = item.image_url
+        item.image_url = _image_or_400(db, payload.imageUrl)
+        if old_url != item.image_url:
+            db.flush()
+            release_menu_image(db, old_url, ignore_item_id=item.id)
     if _should_update("isActive"):
         item.is_active = payload.isActive
 

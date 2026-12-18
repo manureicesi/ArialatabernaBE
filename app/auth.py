@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 from app.maintenance import has_admin_session
+from app.ratelimit import ensure_not_locked, limiter
 from app.settings import settings
 
 
@@ -51,8 +52,11 @@ def require_admin(request: Request, credentials: HTTPBasicCredentials | None = D
     formulario doutro sitio non pode enviar) como protección contra CSRF.
     """
     if credentials is not None:
+        ip = ensure_not_locked(request)
         if check_credentials(credentials.username, credentials.password):
+            limiter.success(ip)
             return credentials.username
+        limiter.failure(ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized",

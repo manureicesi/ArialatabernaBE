@@ -71,3 +71,13 @@ Edítanse no CRM (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-
 - `POST /api/v1/admin/menu/wines`
 - `POST /api/v1/admin/schedule/day`
 - `POST /api/v1/admin/schedule/window`
+
+
+## Límite de intentos de login
+- Tras `LOGIN_MAX_ATTEMPTS` (5) fallos desde a mesma IP, bloquéase `LOGIN_LOCKOUT_MINUTES` (15) minutos: 429 con `Retry-After`, aínda que despois acerte o contrasinal. Un login correcto borra os fallos. Aplícase a `POST /auth/session` e a Basic Auth en `/admin/*`.
+- A IP real lese da última entrada de `X-Forwarded-For` cando a petición chega por un proxy local/privado (nginx, Docker). O nginx debe enviar `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- A conta vive en memoria do proceso (con varios workers cada un leva a súa).
+
+## Imaxes dos pratos/viños
+- `POST /api/v1/admin/menu/image` (multipart `file`) garda a foto (mesmo procesado que a galería, táboa `photos` con `in_gallery=false`) e devolve `{url, thumbUrl}`; esa `url` vai en `imageUrl` do prato/viño. Non aparecen na galería nin nas portadas.
+- Os items xa non gardan base64: se `imageUrl` chega como data URL (clientes antigos) conviértese a ficheiro. Ao arrancar migran as imaxes base64 que xa había. Ao cambiar/borrar un item bórrase a foto interna se ninguén máis a usa.

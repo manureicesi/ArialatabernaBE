@@ -112,7 +112,7 @@ def public_gallery(db: Session = Depends(get_db)):
     cond = Photo.folder_id.is_(None)
     if public_ids:
         cond = cond | Photo.folder_id.in_(public_ids)
-    photos = db.execute(select(Photo).where(cond).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
+    photos = db.execute(select(Photo).where(cond, Photo.in_gallery.is_(True)).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
 
     counts: dict[int, int] = {}
     for p in photos:
@@ -127,7 +127,7 @@ def public_gallery(db: Session = Depends(get_db)):
 
 @public_router.get("/covers", response_model=list[PublicPhoto])
 def public_covers(db: Session = Depends(get_db)):
-    photos = db.execute(select(Photo).where(Photo.is_cover.is_(True)).order_by(Photo.cover_order, Photo.id)).scalars().all()
+    photos = db.execute(select(Photo).where(Photo.is_cover.is_(True), Photo.in_gallery.is_(True)).order_by(Photo.cover_order, Photo.id)).scalars().all()
     return [_public_photo(p) for p in photos]
 
 
@@ -142,7 +142,7 @@ def public_event_categories(db: Session = Depends(get_db)):
 
 @admin_router.get("/photos", response_model=list[PhotoOut])
 def list_photos(db: Session = Depends(get_db)):
-    photos = db.execute(select(Photo).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
+    photos = db.execute(select(Photo).where(Photo.in_gallery.is_(True)).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
     return [_photo_out(p) for p in photos]
 
 
@@ -225,7 +225,7 @@ def delete_photos(payload: PhotosDelete, db: Session = Depends(get_db)):
 def set_covers(payload: CoversSet, db: Session = Depends(get_db)):
     """Define exactamente que fotos son portada e en que orde (lista baleira = ningunha)."""
     ids = list(dict.fromkeys(payload.ids))
-    found = {p.id for p in db.execute(select(Photo.id).where(Photo.id.in_(ids))).all()} if ids else set()
+    found = {p.id for p in db.execute(select(Photo.id).where(Photo.id.in_(ids), Photo.in_gallery.is_(True))).all()} if ids else set()
     if len(found) != len(ids):
         raise HTTPException(status_code=404, detail="Algunha foto non existe")
 
@@ -248,7 +248,7 @@ def _folder_out(f: PhotoFolder, count: int) -> PhotoFolderOut:
 
 @admin_router.get("/photo-folders", response_model=list[PhotoFolderOut])
 def list_folders(db: Session = Depends(get_db)):
-    counts = dict(db.execute(select(Photo.folder_id, func.count(Photo.id)).group_by(Photo.folder_id)).all())
+    counts = dict(db.execute(select(Photo.folder_id, func.count(Photo.id)).where(Photo.in_gallery.is_(True)).group_by(Photo.folder_id)).all())
     folders = db.execute(select(PhotoFolder).order_by(PhotoFolder.position, PhotoFolder.name)).scalars().all()
     return [_folder_out(f, counts.get(f.id, 0)) for f in folders]
 
@@ -282,7 +282,7 @@ def update_folder(folder_id: int, payload: PhotoFolderUpdate, db: Session = Depe
     if payload.isPublic is not None:
         folder.is_public = payload.isPublic
     db.commit()
-    count = db.execute(select(func.count(Photo.id)).where(Photo.folder_id == folder_id)).scalar() or 0
+    count = db.execute(select(func.count(Photo.id)).where(Photo.folder_id == folder_id, Photo.in_gallery.is_(True))).scalar() or 0
     return _folder_out(folder, count)
 
 
