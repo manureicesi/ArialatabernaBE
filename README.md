@@ -24,7 +24,7 @@ Backend de Ariala Taberna.
 
 Editable no CRM (pestana *Config*) ou con `PUT /api/v1/admin/config/{key}`:
 
-- `direccion`: enderezo en texto que se amosa na web (por defecto `Zona dos Viños, A Estrada`).
+- `direccion`: enderezo en texto que se amosa na web (por defecto `Zona dos Viños, Vedra`).
 - `url-google-maps`: ligazón a Google Maps (`https://maps.app.goo.gl/...` ou `https://www.google.com/maps/...`). Se está baleira, o enderezo amósase sen ligazón.
 - `telefono-contacto`, `mail-contacto`, `horario`, `reserva-activa`, `url-img-hone`, `url-hone`.
 

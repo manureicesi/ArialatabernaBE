@@ -52,7 +52,7 @@ DEFAULT_CONFIG = {
     "horario": "",
     "horario-cocina": "",
     "icono-web": "",
-    "direccion": "Zona dos Viños, A Estrada",
+    "direccion": "Zona dos Viños, Vedra",
     "url-google-maps": "",
     "url-img-hone": "",
     "url-hone": "",
