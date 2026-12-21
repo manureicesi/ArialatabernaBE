@@ -3,11 +3,14 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import base64
 import logging
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
@@ -131,20 +134,43 @@ def get_event_image(event_id: str, db: Session = Depends(get_db)):
     except ValueError:
         raise HTTPException(status_code=404, detail="Not found")
 
-    it = db.execute(select(Event).where(Event.id == db_id)).scalar_one_or_none()  # noqa: E712
+    it = db.execute(select(Event).where(Event.id == db_id, Event.is_published == True)).scalar_one_or_none()  # noqa: E712
     if not it:
         raise HTTPException(status_code=404, detail="Not found")
 
-    if not it.image_url:
+    url = (it.image_url or "").strip()
+    if not url:
         raise HTTPException(status_code=404, detail="No image available")
 
+    # Imaxe da galería (ou outra ruta propia): redirección á ruta de ficheiro.
+    if url.startswith("/") and not url.startswith("//"):
+        return RedirectResponse(url, status_code=307)
+
+    # Imaxe antiga gardada como data URL (base64).
+    if url.startswith("data:"):
+        try:
+            header, _, payload = url.partition(",")
+            media_type = header[5:].split(";")[0] or "image/jpeg"
+            if not media_type.startswith("image/"):
+                raise ValueError("not an image")
+            data = base64.b64decode(payload) if ";base64" in header else urllib.parse.unquote_to_bytes(payload)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Invalid image")
+        return Response(content=data, media_type=media_type, headers={"Cache-Control": "public, max-age=300"})
+
+    if not url.lower().startswith(("http://", "https://")):
+        raise HTTPException(status_code=404, detail="Invalid image")
+
     try:
-        with urllib.request.urlopen(it.image_url) as response:
-            image_data = response.read()
+        with urllib.request.urlopen(url, timeout=10) as response:
+            image_data = response.read(10 * 1024 * 1024 + 1)
             content_type = response.headers.get("Content-Type", "image/jpeg")
-        return Response(content=image_data, media_type=content_type)
-    except urllib.error.URLError:
+    except Exception:
+        logging.getLogger(__name__).warning("Could not fetch image for event %s", event_id, exc_info=True)
         raise HTTPException(status_code=502, detail="Failed to fetch image from URL")
+    if len(image_data) > 10 * 1024 * 1024 or not content_type.lower().startswith("image/"):
+        raise HTTPException(status_code=502, detail="Invalid image from URL")
+    return Response(content=image_data, media_type=content_type, headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get("/events/{event_id}", response_model=EventPublicDetail)
