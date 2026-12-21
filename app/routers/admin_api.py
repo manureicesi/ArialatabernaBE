@@ -18,6 +18,7 @@ from app.models import MenuCategory, MenuCategoryI18n
 from app.images import InvalidImage
 from app.menu_images import is_event_proxy_url, normalize_image_url, photo_url, release_menu_image, store_menu_image
 from app.settings import settings
+from app.reservation_rules import K_MAX_PARTY, K_MIN_PARTY, RULE_KEYS, check_consistency, validate_rule
 from app.routers.site_api import _item_count, seed_menu_tags
 from app.schemas import (
     ConfigItem,
@@ -61,11 +62,21 @@ def set_config(key: str, payload: ConfigItem, db: Session = Depends(get_db)):
     if key != payload.key:
         raise HTTPException(status_code=400, detail="Key mismatch")
 
+    value = payload.value
+    if key in RULE_KEYS:
+        try:
+            value = validate_rule(key, value)
+            current = {k: v for k, v in db.execute(select(AppConfig.key, AppConfig.value).where(AppConfig.key.in_([K_MIN_PARTY, K_MAX_PARTY]))).all()}
+            current[key] = value
+            check_consistency(current)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     item = db.execute(select(AppConfig).where(AppConfig.key == key)).scalar_one_or_none()
     if not item:
-        item = AppConfig(key=key, value=payload.value)
+        item = AppConfig(key=key, value=value)
     else:
-        item.value = payload.value
+        item.value = value
 
     db.add(item)
     db.commit()

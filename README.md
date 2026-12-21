@@ -103,3 +103,8 @@ As imaxes dos eventos gárdanse sempre como ficheiro (URL `/api/v1/photos/<uid>/
 ## Rider técnico (ficheiro descargable)
 - CRM → Config → **Rider técnico**: sube un PDF, PNG ou JPG (máx. `MAX_UPLOAD_MB`, 15 por defecto). Amósase na páxina de Proxectos, debaixo do título e antes do formulario, cun botón de descarga. Sen ficheiro, non se amosa nada.
 - API: `GET /api/v1/site-files` (listado público), `GET /api/v1/site-files/rider-tecnico` (descarga), `POST|DELETE /api/v1/admin/site-files/rider-tecnico` (admin). O tipo valídase polo contido real do ficheiro; gárdase na táboa `site_files`.
+
+## Regras das reservas (editables desde o CRM)
+CRM → Reservas → **Regras das reservas**. Gárdanse na config (`app_config`) e valídanse no servidor:
+`reservas-max-por-slot` (reservas á mesma hora; por defecto o valor de `RESERVATION_SLOT_CAPACITY`), `reservas-max-persoas` (6) e `reservas-min-persoas` (1) por reserva, `reservas-max-persoas-slot` (total de comensais por hora, 0 = sen límite), `reservas-duracion-slot` (10–120 min, 30), `reservas-antelacion-horas` (0 = sen mínimo) e `reservas-dias-max` (0 = sen límite).
+Aplícanse á disponibilidade (`GET /availability`, motivo `FULL` ou `PARTY_SIZE`) e á creación (`POST /reservations`, 400/409). Os valores iniciais crébanse ao arrancar; despois mandan os do CRM, non a variable de entorno.

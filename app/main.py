@@ -12,6 +12,7 @@ from app.db import SessionLocal
 from app.models import AppConfig, Event, EventCategory
 from sqlalchemy import select
 from app.site_files import admin_router as site_files_admin_router, public_router as site_files_public_router
+from app.reservation_rules import defaults as reservation_defaults
 from app.analytics import admin_router as analytics_admin_router, public_router as analytics_public_router, purge_old_pageviews
 from app.routers.admin_api import router as admin_router
 from app.routers.public_api import router as public_router
@@ -48,6 +49,7 @@ app = FastAPI(title="Ariala Taberna API", version="1.0.0")
 
 DEFAULT_CONFIG = {
     "reserva-activa": "false",
+    **reservation_defaults(),
     "telefono-contacto": "",
     "mail-contacto": "@",
     "horario": "",

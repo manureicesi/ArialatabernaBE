@@ -151,7 +151,7 @@ class ReservationCustomer(BaseModel):
 class ReservationCreate(BaseModel):
     date: str = Field(..., pattern=r"^(\d{2}-\d{2}-\d{4}|\d{4}-\d{2}-\d{2})$")
     time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
-    partySize: int = Field(..., ge=1, le=10)
+    partySize: int = Field(..., ge=1, le=100)  # o máximo real vén das regras (CRM)
     customer: ReservationCustomer
     notes: str | None = None
 

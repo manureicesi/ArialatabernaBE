@@ -41,6 +41,7 @@ from app.schemas import (
     MenuCategoryItem,
 )
 from app.settings import settings
+from app.reservation_rules import load_rules
 from app.utils import cents_to_eur, food_public_id, wine_public_id, reservation_public_id, lead_public_id, event_public_id, now_utc
 from app.mailer import send_templated_email_async
 
@@ -363,6 +364,7 @@ def get_schedule(from_: str | None = None, to: str | None = None, db: Session = 
 
 
 def _generate_slots(windows: list[ServiceWindow], step_minutes: int = 30) -> list[str]:
+    step_minutes = max(5, step_minutes)
     slots: list[str] = []
     for w in windows:
         start_dt = datetime.strptime(w.start, "%H:%M")
@@ -383,6 +385,8 @@ def get_availability(
     limitDays: int = 7,
     db: Session = Depends(get_db),
 ):
+    rules = load_rules(db)
+
     def _normalize_date(v: str) -> str:
         if len(v) == 10 and v[2] == "-" and v[5] == "-":
             return datetime.strptime(v, "%d-%m-%Y").strftime("%Y-%m-%d")
@@ -392,9 +396,14 @@ def get_availability(
         if not day or not day.open:
             return AvailabilityResponse(date=day_date, partySize=partySize, slots=[])
 
-        slot_times = _generate_slots(day.windows)
         now_local = datetime.now(ZoneInfo("Europe/Madrid"))
         today = now_local.strftime("%Y-%m-%d")
+        if rules.max_days_ahead and day_date > (now_local + timedelta(days=rules.max_days_ahead)).strftime("%Y-%m-%d"):
+            return AvailabilityResponse(date=day_date, partySize=partySize, slots=[])
+        slot_times = _generate_slots(day.windows, rules.slot_minutes)
+        if rules.notice_hours:
+            earliest = (now_local + timedelta(hours=rules.notice_hours)).replace(tzinfo=None)
+            slot_times = [t for t in slot_times if datetime.strptime(f"{day_date} {t}", "%Y-%m-%d %H:%M") >= earliest]
         is_today = day_date == today
         now_time = now_local.strftime("%H:%M") if is_today else None
 
@@ -418,14 +427,29 @@ def get_availability(
                 .group_by(Reservation.time)
             ).all()
         )
-        capacity = settings.reservation_slot_capacity
+        people_counts = dict(
+            db.execute(
+                select(Reservation.time, func.coalesce(func.sum(Reservation.party_size), 0))
+                .where(
+                    Reservation.date == day_date,
+                    Reservation.status.in_([ReservationStatus.PENDING, ReservationStatus.CONFIRMED]),
+                )
+                .group_by(Reservation.time)
+            ).all()
+        )
+        capacity = rules.max_per_slot
+        party_ok = partySize <= 0 or rules.min_party <= partySize <= rules.max_party
         slots: list[AvailabilitySlot] = []
         for t in slot_times:
             if _in_started_window(t):
                 slots.append(AvailabilitySlot(time=t, available=False, reason="Non se pode realizar a reserva automática porque o servizo xa comezou. Por favor, contacte por teléfono."))
             else:
                 count = int(res_counts.get(t, 0))
-                available = count < capacity
+                people = int(people_counts.get(t, 0))
+                if not party_ok:
+                    slots.append(AvailabilitySlot(time=t, available=False, reason="PARTY_SIZE"))
+                    continue
+                available = count < capacity and not (rules.max_people_per_slot and people + max(partySize, 0) > rules.max_people_per_slot)
                 slots.append(AvailabilitySlot(time=t, available=available, reason=None if available else "FULL"))
         return AvailabilityResponse(date=day_date, partySize=partySize, slots=slots)
 
@@ -473,6 +497,17 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     if not within_window:
         raise HTTPException(status_code=400, detail="Time is not within service hours")
 
+    rules = load_rules(db)
+    if not rules.min_party <= payload.partySize <= rules.max_party:
+        raise HTTPException(status_code=400, detail=f"Party size must be between {rules.min_party} and {rules.max_party}")
+    now_local = datetime.now(ZoneInfo("Europe/Madrid"))
+    if rules.max_days_ahead and payload.date > (now_local + timedelta(days=rules.max_days_ahead)).strftime("%Y-%m-%d"):
+        raise HTTPException(status_code=400, detail="Date is too far ahead")
+    if rules.notice_hours:
+        slot_dt = datetime.strptime(f"{payload.date} {payload.time}", "%Y-%m-%d %H:%M")
+        if slot_dt < (now_local + timedelta(hours=rules.notice_hours)).replace(tzinfo=None):
+            raise HTTPException(status_code=400, detail="Not enough notice for this time")
+
     count = db.execute(
         select(func.count(Reservation.id)).where(
             Reservation.date == payload.date,
@@ -481,8 +516,18 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
         )
     ).scalar_one()
 
-    if int(count) >= settings.reservation_slot_capacity:
+    if int(count) >= rules.max_per_slot:
         raise HTTPException(status_code=409, detail="Slot is full")
+    if rules.max_people_per_slot:
+        people = db.execute(
+            select(func.coalesce(func.sum(Reservation.party_size), 0)).where(
+                Reservation.date == payload.date,
+                Reservation.time == payload.time,
+                Reservation.status.in_([ReservationStatus.PENDING, ReservationStatus.CONFIRMED]),
+            )
+        ).scalar_one()
+        if int(people) + payload.partySize > rules.max_people_per_slot:
+            raise HTTPException(status_code=409, detail="Slot is full")
 
     r = Reservation(
         date=payload.date,
