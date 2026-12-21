@@ -1,63 +1,15 @@
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #111827;">
-  <div style="max-width: 720px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-    <div style="padding-bottom: 16px; border-bottom: 1px solid #e5e7eb;">
-      <div style="font-size: 18px; font-weight: 700;">Ariala Taberna</div>
-      <div style="color:#6b7280; margin-top: 4px;">Notificación — Reserva cancelada (cliente)</div>
-    </div>
-
-    <h2 style="margin: 18px 0 8px; font-size: 18px; color:#991b1b;">Reserva cancelada</h2>
-    <p style="margin: 0 0 14px; color:#374151;">A seguinte reserva foi cancelada dende o portal público.</p>
-
-    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Detalles</div>
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d; width: 140px;">Referencia</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ reservation_id }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Data</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ date }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Hora</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ time }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Persoas</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ party_size }}</td>
-        </tr>
-      </table>
-    </div>
-
-    <div style="border:1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Cliente</div>
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280; width: 140px;">Nome</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_name }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Teléfono</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_phone or '-' }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Email</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_email or '-' }}</td>
-        </tr>
-      </table>
-    </div>
-
-    {% if cancel_reason %}
-    <div style="border:1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-      <div style="font-weight: 700; margin-bottom: 8px;">Motivo indicado polo cliente</div>
-      <div style="color:#374151; white-space: pre-wrap;">{{ cancel_reason }}</div>
-    </div>
-    {% endif %}
-
-    <div style="border:1px solid #e5e7eb; border-radius: 10px; padding: 14px;">
-      <div style="font-weight: 700; margin-bottom: 8px;">Notas</div>
-      <div style="color:#374151; white-space: pre-wrap;">{{ notes or '-' }}</div>
-    </div>
-  </div>
-</div>
+{% extends "_base.html" %}
+{% import "_macros.html" as m %}
+{% set accent_color = '#8b2e2e' %}
+{% block title %}Reserva cancelada · A Riala Taberna{% endblock %}
+{% block preheader %}{{ customer_name }} cancelou a reserva do {{ date_pretty or date }} ás {{ time }}.{% endblock %}
+{% block eyebrow %}Notificación interna{% endblock %}
+{% block heading %}Reserva cancelada{% endblock %}
+{% block intro %}{{ m.p('O cliente cancelou esta reserva dende o portal público.') }}{% endblock %}
+{% block content %}
+{{ m.details('Reserva', [('Referencia', reservation_id), ('Data', date_pretty or date), ('Hora', time), ('Persoas', party_size)], '#8b2e2e') }}
+{{ m.details('Cliente', [('Nome', customer_name), ('Teléfono', customer_phone or '—'), ('Correo', customer_email or '—')], '#8aa64a') }}
+{% if cancel_reason %}{{ m.note('Motivo indicado polo cliente', cancel_reason) }}{% endif %}
+{{ m.note('Notas da reserva', notes or '—') }}
+{% endblock %}
+{% block footnote %}Aviso automático do sistema de reservas{% endblock %}

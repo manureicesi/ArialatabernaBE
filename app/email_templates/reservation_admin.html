@@ -1,55 +1,13 @@
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #111827;">
-  <div style="max-width: 720px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-    <div style="padding-bottom: 16px; border-bottom: 1px solid #e5e7eb;">
-      <div style="font-size: 18px; font-weight: 700;">Ariala Taberna</div>
-      <div style="color:#6b7280; margin-top: 4px;">Notificación — Nova reserva recibida</div>
-    </div>
-
-    <h2 style="margin: 18px 0 8px; font-size: 18px;">Nova reserva recibida</h2>
-
-    <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Detalles</div>
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280; width: 140px;">Referencia</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ reservation_id }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Data</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ date }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Hora</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ time }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Persoas</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ party_size }}</td>
-        </tr>
-      </table>
-    </div>
-
-    <div style="border:1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Cliente</div>
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280; width: 140px;">Nome</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_name }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Teléfono</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_phone or '-' }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#6b7280;">Email</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ customer_email or '-' }}</td>
-        </tr>
-      </table>
-    </div>
-
-    <div style="border:1px solid #e5e7eb; border-radius: 10px; padding: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Notas</div>
-      <div style="color:#374151; white-space: pre-wrap;">{{ notes or '-' }}</div>
-    </div>
-  </div>
-</div>
+{% extends "_base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Nova reserva · A Riala Taberna{% endblock %}
+{% block preheader %}{{ customer_name }} · {{ date_pretty or date }} {{ time }} · {{ party_size }} persoas{% endblock %}
+{% block eyebrow %}Notificación interna{% endblock %}
+{% block heading %}Nova reserva{% endblock %}
+{% block intro %}{{ m.p('Entrou unha nova reserva dende a web.') }}{% endblock %}
+{% block content %}
+{{ m.details('Reserva', [('Referencia', reservation_id), ('Data', date_pretty or date), ('Hora', time), ('Persoas', party_size)]) }}
+{{ m.details('Cliente', [('Nome', customer_name), ('Teléfono', customer_phone or '—'), ('Correo', customer_email or '—')], '#8aa64a') }}
+{{ m.note('Notas', notes or '—') }}
+{% endblock %}
+{% block footnote %}Aviso automático do sistema de reservas{% endblock %}

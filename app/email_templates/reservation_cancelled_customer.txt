@@ -1,11 +1,11 @@
-Ariala Taberna — Reserva cancelada
+A Riala Taberna — Reserva cancelada
 
 Ola {{ customer_name }},
 
 A túa reserva foi cancelada.
 
 - Referencia: {{ reservation_id }}
-- Data: {{ date }}
+- Data: {{ date_pretty or date }}
 - Hora: {{ time }}
 - Persoas: {{ party_size }}
 
@@ -15,4 +15,7 @@ A túa reserva foi cancelada.
 {% endif %}Se precisas axuda, responde a este correo ou contacta con nós.
 
 Grazas,
-Ariala Taberna
+A Riala Taberna
+
+--
+A Riala Taberna{% if site and site.address %} · {{ site.address }}{% endif %}{% if site and site.phone %} · {{ site.phone }}{% endif %}

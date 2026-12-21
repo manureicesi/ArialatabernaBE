@@ -111,3 +111,9 @@ Aplícanse á disponibilidade (`GET /availability`, motivo `FULL` ou `PARTY_SIZE
 
 ## Crear reservas desde o CRM
 `POST /api/v1/admin/reservations` (admin): `{date, time, partySize, customer:{name, phone?, email?}, notes?, status: CONFIRMED|PENDING, ignoreLimits?, sendEmail?}`. Por defecto queda confirmada, envía o correo de confirmación se hai correo, e devolve 409 se o slot está cheo (con `ignoreLimits: true` créase igualmente). Non se aplican antelación mínima nin días máximos, e o máximo de persoas por reserva pode superarse desde o CRM.
+
+## Plantillas de email
+
+Os emails usan `app/email_templates/_base.html` (cabeceira/pé con logos) e `_macros.html`.
+Os logos (`assets/`) van incrustados no correo (CID), non precisan URL externa.
+O pé toma enderezo, teléfono e email da configuración do CRM. Cada plantilla ten versión `.html` e `.txt`.

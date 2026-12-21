@@ -1,8 +1,8 @@
-Ariala Taberna — Nova reserva recibida
+A Riala Taberna — Nova reserva recibida
 
 Detalles da reserva
 - Referencia: {{ reservation_id }}
-- Data: {{ date }}
+- Data: {{ date_pretty or date }}
 - Hora: {{ time }}
 - Persoas: {{ party_size }}
 
