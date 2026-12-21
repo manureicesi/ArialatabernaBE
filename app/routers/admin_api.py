@@ -19,6 +19,8 @@ from app.images import InvalidImage
 from app.menu_images import is_event_proxy_url, normalize_image_url, photo_url, release_menu_image, store_menu_image
 from app.settings import settings
 from app.reservation_rules import K_MAX_PARTY, K_MIN_PARTY, RULE_KEYS, check_consistency, validate_rule
+from app.routers.public_api import upsert_customer
+from app.reservation_rules import load_rules
 from app.routers.site_api import _item_count, seed_menu_tags
 from app.schemas import (
     ConfigItem,
@@ -38,6 +40,7 @@ from app.schemas import (
     EventUpdate,
     EventCreateResponse,
     ReservationOut,
+    ReservationAdminCreate,
     ReservationCustomer,
     CancelReservation,
 )
@@ -503,6 +506,79 @@ def list_reservations_from_today(
     return [_reservation_to_out(r) for r in rows]
 
 
+def _send_confirmation_email(db: Session, r: Reservation) -> None:
+    if not r.customer_email:
+        return
+    base_url = None
+    try:
+        cfg = db.get(AppConfig, "url-hone")
+        if cfg and cfg.value and cfg.value.strip():
+            base_url = cfg.value.strip().rstrip("/")
+    except Exception:
+        base_url = None
+    manage_path = f"/reservas/{reservation_public_id(r.id)}"
+    manage_url = f"{base_url}{manage_path}" if base_url else manage_path
+
+    ctx = {
+        "reservation_id": reservation_public_id(r.id),
+        "date": r.date,
+        "time": r.time,
+        "party_size": r.party_size,
+        "customer_name": r.customer_name,
+        "manage_url": manage_url,
+    }
+    send_templated_email_async(
+        to=r.customer_email,
+        subject=f"Reserva confirmada {ctx['reservation_id']}",
+        template_base="reservation_confirmed_customer",
+        context=ctx,
+    )
+
+
+@router.post("/reservations", response_model=ReservationOut, status_code=status.HTTP_201_CREATED)
+def create_reservation_admin(payload: ReservationAdminCreate, db: Session = Depends(get_db)):
+    """Crea unha reserva desde o CRM. Por defecto queda confirmada e respecta o máximo por slot
+    (409 se está cheo; con `ignoreLimits` créase igualmente). Non se aplican antelación nin horizonte de días."""
+    name = (payload.customer.name or "").strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="O nome é obrigatorio")
+    if not payload.ignoreLimits:
+        rules = load_rules(db)
+        active = [ReservationStatus.PENDING, ReservationStatus.CONFIRMED]
+        count = db.execute(
+            select(func.count(Reservation.id)).where(Reservation.date == payload.date, Reservation.time == payload.time, Reservation.status.in_(active))
+        ).scalar_one()
+        if int(count) >= rules.max_per_slot:
+            raise HTTPException(status_code=409, detail="Slot is full")
+        if rules.max_people_per_slot:
+            people = db.execute(
+                select(func.coalesce(func.sum(Reservation.party_size), 0)).where(
+                    Reservation.date == payload.date, Reservation.time == payload.time, Reservation.status.in_(active)
+                )
+            ).scalar_one()
+            if int(people) + payload.partySize > rules.max_people_per_slot:
+                raise HTTPException(status_code=409, detail="Slot is full")
+
+    r = Reservation(
+        date=payload.date,
+        time=payload.time,
+        party_size=payload.partySize,
+        customer_name=name,
+        customer_phone=(payload.customer.phone or "").strip() or None,
+        customer_email=str(payload.customer.email) if payload.customer.email else None,
+        notes=(payload.notes or "").strip() or None,
+        status=ReservationStatus[payload.status],
+    )
+    db.add(r)
+    db.commit()
+    db.refresh(r)
+    upsert_customer(db, r)
+    db.refresh(r)
+    if r.status == ReservationStatus.CONFIRMED and payload.sendEmail:
+        _send_confirmation_email(db, r)
+    return _reservation_to_out(r)
+
+
 @router.post("/reservations/{reservation_id}/confirm", response_model=ReservationOut)
 def confirm_reservation(reservation_id: str, db: Session = Depends(get_db)):
     if not reservation_id.startswith("resv_"):
@@ -524,31 +600,7 @@ def confirm_reservation(reservation_id: str, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(r)
 
-    if r.customer_email:
-        base_url = None
-        try:
-            cfg = db.get(AppConfig, "url-hone")
-            if cfg and cfg.value and cfg.value.strip():
-                base_url = cfg.value.strip().rstrip("/")
-        except Exception:
-            base_url = None
-        manage_path = f"/reservas/{reservation_public_id(r.id)}"
-        manage_url = f"{base_url}{manage_path}" if base_url else manage_path
-
-        ctx = {
-            "reservation_id": reservation_public_id(r.id),
-            "date": r.date,
-            "time": r.time,
-            "party_size": r.party_size,
-            "customer_name": r.customer_name,
-            "manage_url": manage_url,
-        }
-        send_templated_email_async(
-            to=r.customer_email,
-            subject=f"Reserva confirmada {ctx['reservation_id']}",
-            template_base="reservation_confirmed_customer",
-            context=ctx,
-        )
+    _send_confirmation_email(db, r)
     return _reservation_to_out(r)
 
 

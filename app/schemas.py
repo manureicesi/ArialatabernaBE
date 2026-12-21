@@ -168,6 +168,19 @@ class ReservationCreate(BaseModel):
             raise ValueError("Invalid date format") from e
 
 
+class ReservationAdminCreate(BaseModel):
+    """Reserva creada desde o CRM (chamada de teléfono, mostrador...)."""
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    partySize: int = Field(..., ge=1, le=200)
+    customer: ReservationCustomer
+    notes: str | None = None
+    status: Literal["PENDING", "CONFIRMED"] = "CONFIRMED"
+    # Se é True non se aplican os límites de reservas (slot cheo, persoas...): para casos excepcionais.
+    ignoreLimits: bool = False
+    sendEmail: bool = True
+
+
 class ReservationOut(BaseModel):
     id: str
     status: Literal["PENDING", "CONFIRMED", "CANCELLED", "REJECTED"]

@@ -108,3 +108,6 @@ As imaxes dos eventos gárdanse sempre como ficheiro (URL `/api/v1/photos/<uid>/
 CRM → Reservas → **Regras das reservas**. Gárdanse na config (`app_config`) e valídanse no servidor:
 `reservas-max-por-slot` (reservas á mesma hora; por defecto o valor de `RESERVATION_SLOT_CAPACITY`), `reservas-max-persoas` (6) e `reservas-min-persoas` (1) por reserva, `reservas-max-persoas-slot` (total de comensais por hora, 0 = sen límite), `reservas-duracion-slot` (10–120 min, 30), `reservas-antelacion-horas` (0 = sen mínimo) e `reservas-dias-max` (0 = sen límite).
 Aplícanse á disponibilidade (`GET /availability`, motivo `FULL` ou `PARTY_SIZE`) e á creación (`POST /reservations`, 400/409). Os valores iniciais crébanse ao arrancar; despois mandan os do CRM, non a variable de entorno.
+
+## Crear reservas desde o CRM
+`POST /api/v1/admin/reservations` (admin): `{date, time, partySize, customer:{name, phone?, email?}, notes?, status: CONFIRMED|PENDING, ignoreLimits?, sendEmail?}`. Por defecto queda confirmada, envía o correo de confirmación se hai correo, e devolve 409 se o slot está cheo (con `ignoreLimits: true` créase igualmente). Non se aplican antelación mínima nin días máximos, e o máximo de persoas por reserva pode superarse desde o CRM.

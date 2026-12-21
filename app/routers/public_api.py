@@ -487,6 +487,23 @@ def get_availability(
     return AvailabilityRangeResponse(fromDate=from_date, toDate=to_date, partySize=partySize, days=out_days)
 
 
+def upsert_customer(db: Session, r: Reservation) -> None:
+    """Crea ou actualiza a ficha do cliente a partir dunha reserva (e fai commit)."""
+    existing_customer = db.execute(
+        select(Customer).where(func.lower(Customer.name) == r.customer_name.strip().lower())
+    ).scalar_one_or_none()
+    if existing_customer:
+        if r.customer_phone:
+            existing_customer.phone = r.customer_phone
+        if r.customer_email:
+            existing_customer.email = r.customer_email
+        existing_customer.reservation_count = existing_customer.reservation_count + 1
+        db.add(existing_customer)
+    else:
+        db.add(Customer(name=r.customer_name.strip(), phone=r.customer_phone, email=r.customer_email))
+    db.commit()
+
+
 @router.post("/reservations", response_model=ReservationOut, status_code=status.HTTP_201_CREATED)
 def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)):
     day = db.execute(select(ScheduleDay).where(ScheduleDay.date == payload.date)).scalar_one_or_none()
@@ -543,25 +560,7 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     db.commit()
     db.refresh(r)
 
-    # Upsert customer record
-    existing_customer = db.execute(
-        select(Customer).where(func.lower(Customer.name) == r.customer_name.strip().lower())
-    ).scalar_one_or_none()
-    if existing_customer:
-        if r.customer_phone:
-            existing_customer.phone = r.customer_phone
-        if r.customer_email:
-            existing_customer.email = r.customer_email
-        existing_customer.reservation_count = existing_customer.reservation_count + 1
-        db.add(existing_customer)
-    else:
-        new_customer = Customer(
-            name=r.customer_name.strip(),
-            phone=r.customer_phone,
-            email=r.customer_email,
-        )
-        db.add(new_customer)
-    db.commit()
+    upsert_customer(db, r)
 
     base_url = None
     try:
