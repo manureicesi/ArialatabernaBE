@@ -49,6 +49,7 @@ DEFAULT_CONFIG = {
     "telefono-contacto": "",
     "mail-contacto": "@",
     "horario": "",
+    "horario-cocina": "",
     "direccion": "Zona dos Viños, A Estrada",
     "url-google-maps": "",
     "url-img-hone": "",

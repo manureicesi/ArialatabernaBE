@@ -81,3 +81,7 @@ Edítanse no CRM (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-
 ## Imaxes dos pratos/viños
 - `POST /api/v1/admin/menu/image` (multipart `file`) garda a foto (mesmo procesado que a galería, táboa `photos` con `in_gallery=false`) e devolve `{url, thumbUrl}`; esa `url` vai en `imageUrl` do prato/viño. Non aparecen na galería nin nas portadas.
 - Os items xa non gardan base64: se `imageUrl` chega como data URL (clientes antigos) conviértese a ficheiro. Ao arrancar migran as imaxes base64 que xa había. Ao cambiar/borrar un item bórrase a foto interna se ninguén máis a usa.
+
+
+## Horario de cociña
+Clave de configuración `horario-cocina` (liñas separadas por `|`). Amósase na carta (apartado Cociña) e en Reservas; baleira = non se amosa.
