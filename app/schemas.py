@@ -75,6 +75,9 @@ class MenuCategoryItem(BaseModel):
     category: str
     subcategory: str | None = None
     orden: int
+    nameEs: str | None = None
+    nameEn: str | None = None
+    itemCount: int | None = None
     children: list["MenuCategoryItem"] = []
 
 
@@ -148,7 +151,7 @@ class ReservationCustomer(BaseModel):
 class ReservationCreate(BaseModel):
     date: str = Field(..., pattern=r"^(\d{2}-\d{2}-\d{4}|\d{4}-\d{2}-\d{2})$")
     time: str = Field(..., pattern=r"^\d{2}:\d{2}$")
-    partySize: int = Field(..., ge=1, le=10)
+    partySize: int = Field(..., ge=1, le=100)  # o máximo real vén das regras (CRM)
     customer: ReservationCustomer
     notes: str | None = None
 
@@ -163,6 +166,19 @@ class ReservationCreate(BaseModel):
             return dt.strftime("%Y-%m-%d")
         except ValueError as e:
             raise ValueError("Invalid date format") from e
+
+
+class ReservationAdminCreate(BaseModel):
+    """Reserva creada desde o CRM (chamada de teléfono, mostrador...)."""
+    date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str = Field(..., pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    partySize: int = Field(..., ge=1, le=200)
+    customer: ReservationCustomer
+    notes: str | None = None
+    status: Literal["PENDING", "CONFIRMED"] = "CONFIRMED"
+    # Se é True non se aplican os límites de reservas (slot cheo, persoas...): para casos excepcionais.
+    ignoreLimits: bool = False
+    sendEmail: bool = True
 
 
 class ReservationOut(BaseModel):
@@ -207,7 +223,7 @@ class ContactProjectsOut(BaseModel):
 class ProjectContactAdminItem(BaseModel):
     id: str
     name: str
-    email: EmailStr
+    email: str
     phone: str | None = None
     company: str | None = None
     subject: str
@@ -220,7 +236,7 @@ class ProjectContactAdminItem(BaseModel):
     proposalBio: str | None = None
     proposalSocials: str | None = None
     proposalHasFile: bool = False
-    proposalFileBase64: str | None = None
+    proposalFileBase64: str | None = None  # xa non se envía na lista: usa /contacts/projects/{id}/file
     isRead: bool = False
     readAt: datetime | None = None
     createdAt: datetime
@@ -285,6 +301,7 @@ class EventAdminListItem(BaseModel):
     timezone: str = "Europe/Madrid"
     description: str
     category: str
+    imageUrl: str | None = None
     locationName: str | None = None
     isPublished: bool = False
     createdAt: datetime
@@ -327,4 +344,155 @@ class ConfigListResponse(BaseModel):
     items: list[ConfigItem]
 
 
+class SiteStatusOut(BaseModel):
+    maintenance: bool
+    message: str | None = None
+    adminPreview: bool = False
+
+
+class SessionOut(BaseModel):
+    authenticated: bool
+    username: str | None = None
+
+
 MenuCategoryItem.model_rebuild()
+
+
+# --- Fotos / galería ---
+
+class PhotoOut(BaseModel):
+    id: int
+    uid: str
+    filename: str
+    width: int
+    height: int
+    sizeBytes: int
+    folderId: int | None = None
+    isCover: bool = False
+    coverOrder: int = 0
+    isHidden: bool = False
+    url: str
+    thumbUrl: str
+    createdAt: datetime
+
+
+class PhotoFolderOut(BaseModel):
+    id: int
+    name: str
+    position: int
+    isPublic: bool
+    isDefault: bool = False
+    count: int = 0
+
+
+class PhotoFolderCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    isPublic: bool = True
+
+
+class PhotoFolderUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    name: str | None = Field(None, min_length=1, max_length=120)
+    isPublic: bool | None = None
+    isDefault: bool | None = None
+
+
+class PhotoUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    filename: str | None = Field(None, min_length=1, max_length=255)
+    # Distínguese "non enviado" de null (= mover a "sen carpeta") con model_fields_set.
+    folderId: int | None = None
+    isHidden: bool | None = None
+
+
+class PhotosVisibility(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+    hidden: bool
+
+
+class PhotosMove(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+    folderId: int | None = None
+
+
+class PhotosDelete(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+
+
+class CoversSet(BaseModel):
+    ids: list[int] = Field(default_factory=list, max_length=50)
+
+
+class PublicPhoto(BaseModel):
+    id: str
+    folderId: int | None = None
+    width: int
+    height: int
+    url: str
+    thumbUrl: str
+
+
+class PublicFolder(BaseModel):
+    id: int
+    name: str
+    count: int
+
+
+class GalleryResponse(BaseModel):
+    folders: list[PublicFolder]
+    photos: list[PublicPhoto]
+    # Carpeta que debe abrirse por defecto (None = todas as fotos).
+    defaultFolderId: int | None = None
+
+
+class EventCategoryOut(BaseModel):
+    id: int
+    name: str
+    nameEs: str | None = None
+    nameEn: str | None = None
+    position: int
+    eventCount: int = 0
+
+
+class EventCategoryIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    nameEs: str | None = Field(None, max_length=100)
+    nameEn: str | None = Field(None, max_length=100)
+
+
+class EventCategoriesOrder(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=200)
+
+
+class MenuCategoryUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    subcategory: str | None = Field(None, min_length=1, max_length=150)
+    nameEs: str | None = Field(None, max_length=150)
+    nameEn: str | None = Field(None, max_length=150)
+
+
+class MenuCategoryOrder(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=300)
+
+
+class NavItemOut(BaseModel):
+    key: str
+    visible: bool = True
+    labelGl: str | None = None
+    labelEs: str | None = None
+    labelEn: str | None = None
+
+
+class NavItemIn(BaseModel):
+    key: str = Field(..., max_length=30)
+    visible: bool = True
+    labelGl: str | None = Field(None, max_length=60)
+    labelEs: str | None = Field(None, max_length=60)
+    labelEn: str | None = Field(None, max_length=60)
+
+
+class NavUpdate(BaseModel):
+    items: list[NavItemIn] = Field(..., min_length=1, max_length=30)

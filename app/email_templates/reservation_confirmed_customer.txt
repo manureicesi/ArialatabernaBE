@@ -1,11 +1,11 @@
-Ariala Taberna — Reserva confirmada
+A Riala Taberna — Reserva confirmada
 
 Ola {{ customer_name }},
 
 A túa reserva foi confirmada.
 
 - Referencia: {{ reservation_id }}
-- Data: {{ date }}
+- Data: {{ date_pretty or date }}
 - Hora: {{ time }}
 - Persoas: {{ party_size }}
 
@@ -13,4 +13,7 @@ Podes consultar e cancelar a túa reserva en:
 {{ manage_url }}
 
 Grazas,
-Ariala Taberna
+A Riala Taberna
+
+--
+A Riala Taberna{% if site and site.address %} · {{ site.address }}{% endif %}{% if site and site.phone %} · {{ site.phone }}{% endif %}

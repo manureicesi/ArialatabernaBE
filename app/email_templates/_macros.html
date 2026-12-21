@@ -1,0 +1,41 @@
+{# Compoñentes reutilizables dos correos #}
+{% macro details(title, rows, tone='') %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f6f2; border-left:4px solid {{ tone or '#4a5d23' }}; margin:0 0 20px;">
+  <tr>
+    <td style="padding:18px 22px 14px;">
+      <div style="font-size:10px; font-weight:700; letter-spacing:0.24em; text-transform:uppercase; color:#6b7280; margin-bottom:10px;">{{ title }}</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        {% for label, value in rows %}
+        <tr>
+          <td style="padding:7px 0; width:120px; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:#6b7280; vertical-align:top;">{{ label }}</td>
+          <td style="padding:7px 0; font-size:15px; font-weight:700; color:#0d0f0a; vertical-align:top;">{{ value }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </td>
+  </tr>
+</table>
+{% endmacro %}
+
+{% macro note(title, text) %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e7e5dc; margin:0 0 20px;">
+  <tr>
+    <td style="padding:16px 22px;">
+      <div style="font-size:10px; font-weight:700; letter-spacing:0.24em; text-transform:uppercase; color:#6b7280; margin-bottom:8px;">{{ title }}</div>
+      <div style="font-size:14px; line-height:1.6; color:#374151; white-space:pre-wrap;">{{ text }}</div>
+    </td>
+  </tr>
+</table>
+{% endmacro %}
+
+{% macro button(url, label, color='#4a5d23') %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;">
+  <tr>
+    <td style="background:{{ color }};">
+      <a href="{{ url }}" style="display:inline-block; padding:15px 30px; font-size:12px; font-weight:700; letter-spacing:0.22em; text-transform:uppercase; color:#ffffff; text-decoration:none;">{{ label }}</a>
+    </td>
+  </tr>
+</table>
+{% endmacro %}
+
+{% macro p(text) %}<p style="margin:0 0 16px; font-size:15px; line-height:1.65; color:#374151;">{{ text }}</p>{% endmacro %}

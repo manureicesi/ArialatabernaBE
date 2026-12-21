@@ -1,0 +1,63 @@
+{# Plantilla base dos correos: estética da web (negro, verde musgo, maiúsculas espazadas) con logo. #}
+{% set accent = accent_color or '#4a5d23' %}
+<!DOCTYPE html>
+<html lang="gl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <title>{% block title %}A Riala Taberna{% endblock %}</title>
+</head>
+<body style="margin:0; padding:0; background:#f1f0eb; -webkit-text-size-adjust:100%;">
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;">{% block preheader %}{% endblock %}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f0eb;">
+    <tr>
+      <td align="center" style="padding:28px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%; max-width:600px; background:#ffffff; font-family:'Century Gothic', Futura, 'Avenir Next', 'Segoe UI', Arial, sans-serif; color:#111111;">
+
+          {# Cabeceira escura co brote e o nome #}
+          <tr>
+            <td align="center" style="background:#0d0f0a; padding:30px 24px 26px;">
+              <img src="cid:logo-icon" width="64" height="64" alt="A Riala Taberna" style="display:block; margin:0 auto 14px; border-radius:32px; border:0;">
+              <div style="font-size:20px; letter-spacing:0.32em; line-height:1; color:#ffffff;">
+                <span style="font-weight:700;">A RIALA</span> <span style="font-weight:400; color:#8aa64a;">TABERNA</span>
+              </div>
+              <div style="margin-top:10px; font-size:10px; letter-spacing:0.28em; color:#8b8f85; text-transform:uppercase;">{{ (site.tagline if site and site.tagline else 'Carballeira do Souto · Vedra') }}</div>
+            </td>
+          </tr>
+          <tr><td style="height:4px; line-height:4px; font-size:0; background:{{ accent }};">&nbsp;</td></tr>
+
+          {# Corpo #}
+          <tr>
+            <td style="padding:40px 40px 8px;">
+              <div style="font-size:10px; font-weight:700; letter-spacing:0.28em; text-transform:uppercase; color:{{ accent }};">{% block eyebrow %}{% endblock %}</div>
+              <h1 style="margin:12px 0 0; font-size:26px; line-height:1.15; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#0d0f0a;">{% block heading %}{% endblock %}</h1>
+              <div style="width:48px; height:3px; background:{{ accent }}; margin:18px 0 20px; font-size:0; line-height:3px;">&nbsp;</div>
+              {% block intro %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 40px 36px;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+
+          {# Pé co logo completo e os datos do local #}
+          <tr>
+            <td align="center" style="background:#ffffff; border-top:1px solid #e7e5dc; padding:28px 24px 30px;">
+              <img src="cid:logo-full" width="104" alt="A Riala Taberna · Carballeira do Souto – Vedra" style="display:block; margin:0 auto 14px; border:0; height:auto;">
+              <div style="font-size:12px; line-height:1.7; color:#5b5f55;">
+                {% if site and site.address %}{{ site.address }}<br>{% endif %}
+                {% if site and site.phone %}<a href="tel:{{ site.phone | replace(' ', '') }}" style="color:#4a5d23; text-decoration:none;">{{ site.phone }}</a>{% endif %}
+                {% if site and site.phone and site.email %}&nbsp;·&nbsp;{% endif %}
+                {% if site and site.email %}<a href="mailto:{{ site.email }}" style="color:#4a5d23; text-decoration:none;">{{ site.email }}</a>{% endif %}
+              </div>
+              <div style="margin-top:14px; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:#9a9d93;">{% block footnote %}Gastronomía sen fronteiras · cultura · viño{% endblock %}</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

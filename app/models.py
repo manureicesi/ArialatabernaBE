@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import enum
-from datetime import datetime
+import uuid
+from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, DateTime, Boolean, Text, Enum, ForeignKey, UniqueConstraint
+from sqlalchemy import String, Integer, DateTime, Date, Boolean, Text, Enum, ForeignKey, UniqueConstraint, LargeBinary
+from sqlalchemy.dialects.mysql import LONGBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -94,6 +96,9 @@ class Reservation(Base):
     time: Mapped[str] = mapped_column(String(5), index=True)  # HH:MM
     party_size: Mapped[int] = mapped_column(Integer)
 
+    # Token aleatorio (UUID) para o enlace público de xestión: non se pode adiviñar nin deducir do id.
+    public_token: Mapped[str | None] = mapped_column(String(36), unique=True, index=True, nullable=True, default=lambda: str(uuid.uuid4()))
+
     customer_name: Mapped[str] = mapped_column(String(120))
     customer_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
     customer_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -173,4 +178,114 @@ class Customer(Base):
     reservation_count: Mapped[int] = mapped_column(Integer, default=1)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# LONGBLOB en MySQL (o BLOB normal só chega a 64 KB); noutros motores, o tipo xenérico.
+BigBinary = LargeBinary().with_variant(LONGBLOB(), "mysql")
+
+
+class PhotoFolder(Base):
+    __tablename__ = "photo_folders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Carpeta que se abre por defecto na galería pública (como moito unha).
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class Photo(Base):
+    __tablename__ = "photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    # Identificador aleatorio para as URL públicas (non se poden adiviñar polo id).
+    uid: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    folder_id: Mapped[int | None] = mapped_column(ForeignKey("photo_folders.id"), nullable=True, index=True)
+
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(50))
+    thumb_content_type: Mapped[str] = mapped_column(String(50))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    size_bytes: Mapped[int] = mapped_column(Integer)
+
+    # deferred: as listaxes non cargan os bytes das imaxes.
+    data: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
+    thumb: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
+
+    is_cover: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    cover_order: Mapped[int] = mapped_column(Integer, default=0)
+
+    # False = imaxe interna (ex. foto dun prato/viño): ten URL propia pero non aparece na galería.
+    in_gallery: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    # Foto da biblioteca (sae no CRM) que non se amosa na galería pública: icona da web, portadas, etc.
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class EventCategory(Base):
+    __tablename__ = "event_categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    name_es: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+
+
+class MenuCategoryI18n(Base):
+    """Nome da etiqueta do menú/viños noutros idiomas. O nome base (galego) vive en MenuCategory.subcategory."""
+
+    __tablename__ = "menu_category_i18n"
+
+    category_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    name_es: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    name_en: Mapped[str | None] = mapped_column(String(150), nullable=True)
+
+
+class NavItem(Base):
+    """Entradas do menú da web: orde e nome mostrable por idioma (null = texto por defecto do idioma)."""
+
+    __tablename__ = "nav_items"
+
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    label_gl: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_es: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    label_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+
+
+class PageView(Base):
+    """Visita a unha páxina da web pública (analítica propia, sen cookies nin IPs gardadas)."""
+
+    __tablename__ = "page_views"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)  # día en hora de Madrid
+    path: Mapped[str] = mapped_column(String(255))
+    section: Mapped[str] = mapped_column(String(32), index=True)
+    visitor: Mapped[str] = mapped_column(String(32), index=True)  # hash diario, non reversible
+    referrer: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    device: Mapped[str] = mapped_column(String(16), default="desktop")
+    browser: Mapped[str] = mapped_column(String(24), default="other")
+    lang: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+
+
+class SiteFile(Base):
+    """Ficheiros descargables da web configurables desde o CRM (por exemplo o rider técnico en PDF/PNG)."""
+
+    __tablename__ = "site_files"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

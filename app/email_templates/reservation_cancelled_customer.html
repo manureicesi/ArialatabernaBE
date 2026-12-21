@@ -1,42 +1,13 @@
-<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #111827;">
-  <div style="max-width: 640px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-    <div style="padding-bottom: 16px; border-bottom: 1px solid #e5e7eb;">
-      <div style="font-size: 18px; font-weight: 700;">Ariala Taberna</div>
-      <div style="color:#6b7280; margin-top: 4px;">Información sobre a túa reserva</div>
-    </div>
-
-    <h2 style="margin: 18px 0 8px; font-size: 18px; color:#991b1b;">Reserva cancelada</h2>
-    <p style="margin: 0 0 14px; color:#374151;">Ola {{ customer_name }}, a túa reserva foi cancelada.</p>
-
-    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius: 10px; padding: 14px;">
-      <div style="font-weight: 700; margin-bottom: 10px;">Detalles da reserva</div>
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d; width: 140px;">Referencia</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ reservation_id }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Data</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ date }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Hora</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ time }}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color:#7f1d1d;">Persoas</td>
-          <td style="padding: 6px 0; font-weight: 600;">{{ party_size }}</td>
-        </tr>
-      </table>
-    </div>
-
-    {% if cancel_reason %}
-    <div style="margin-top: 16px; border:1px solid #e5e7eb; border-radius: 10px; padding: 14px;">
-      <div style="font-weight: 700; margin-bottom: 8px;">Motivo</div>
-      <div style="color:#374151; white-space: pre-wrap;">{{ cancel_reason }}</div>
-    </div>
-    {% endif %}
-
-    <p style="margin: 16px 0 0; color:#6b7280; font-size: 12px;">Se precisas axuda, contacta con nós.</p>
-  </div>
-</div>
+{% extends "_base.html" %}
+{% import "_macros.html" as m %}
+{% set accent_color = '#8b2e2e' %}
+{% block title %}Reserva cancelada · A Riala Taberna{% endblock %}
+{% block preheader %}A túa reserva do {{ date_pretty or date }} ás {{ time }} foi cancelada.{% endblock %}
+{% block eyebrow %}Reserva cancelada{% endblock %}
+{% block heading %}A túa reserva foi cancelada{% endblock %}
+{% block intro %}{{ m.p('Ola ' ~ customer_name ~ ', sentímolo: a seguinte reserva quedou cancelada.') }}{% endblock %}
+{% block content %}
+{{ m.details('Reserva cancelada', [('Referencia', reservation_id), ('Data', date_pretty or date), ('Hora', time), ('Persoas', party_size)], '#8b2e2e') }}
+{% if cancel_reason %}{{ m.note('Motivo', cancel_reason) }}{% endif %}
+{{ m.p('Se queres, podes facer unha nova reserva cando che veña ben. Se precisas axuda, responde a este correo ou contacta connosco.') }}
+{% endblock %}

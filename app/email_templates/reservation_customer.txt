@@ -1,11 +1,11 @@
-Ariala Taberna — Reserva recibida
+A Riala Taberna — Reserva recibida
 
 Ola,
 
 Recibimos a túa solicitude de reserva. Estes son os datos:
 
 - Referencia: {{ reservation_id }}
-- Data: {{ date }}
+- Data: {{ date_pretty or date }}
 - Hora: {{ time }}
 - Persoas: {{ party_size }}
 
@@ -15,3 +15,6 @@ Podes consultar e cancelar a túa reserva en:
 {{ manage_url }}
 
 Se precisas modificar ou cancelar a reserva, facilita a referencia {{ reservation_id }}.
+
+--
+A Riala Taberna{% if site and site.address %} · {{ site.address }}{% endif %}{% if site and site.phone %} · {{ site.phone }}{% endif %}
