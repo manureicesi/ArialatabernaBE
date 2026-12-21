@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import enum
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import String, Integer, DateTime, Boolean, Text, Enum, ForeignKey, UniqueConstraint, LargeBinary
+from sqlalchemy import String, Integer, DateTime, Date, Boolean, Text, Enum, ForeignKey, UniqueConstraint, LargeBinary
 from sqlalchemy.dialects.mysql import LONGBLOB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -254,3 +254,20 @@ class NavItem(Base):
     label_es: Mapped[str | None] = mapped_column(String(60), nullable=True)
     label_en: Mapped[str | None] = mapped_column(String(60), nullable=True)
     visible: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+
+
+class PageView(Base):
+    """Visita a unha páxina da web pública (analítica propia, sen cookies nin IPs gardadas)."""
+
+    __tablename__ = "page_views"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)  # día en hora de Madrid
+    path: Mapped[str] = mapped_column(String(255))
+    section: Mapped[str] = mapped_column(String(32), index=True)
+    visitor: Mapped[str] = mapped_column(String(32), index=True)  # hash diario, non reversible
+    referrer: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    device: Mapped[str] = mapped_column(String(16), default="desktop")
+    browser: Mapped[str] = mapped_column(String(24), default="other")
+    lang: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)

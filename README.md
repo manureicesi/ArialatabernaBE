@@ -90,3 +90,12 @@ Clave de configuración `horario-cocina` (liñas separadas por `|`). Amósase na
 - Unha foto pode estar **agochada** (`isHidden`): fica na biblioteca do admin pero non sae na galería pública. Pódese subir xa agochada (campo `hidden`) ou cambiar con `PUT /admin/photos/{id}` ou en bloque con `POST /admin/photos/visibility` (`{ids, hidden}`).
 - A icona da web gárdase na config `icono-web` (uid dunha foto). `GET /api/v1/photos/{uid}/icon` devolve un PNG cadrado de 256×256 (público, tamén en mantemento). Baleiro = icona por defecto.
 - A columna `photos.is_hidden` engádese soa ao arrancar.
+
+## Analítica propia
+- A web pública avisa de cada páxina vista en `POST /api/v1/analytics/collect` (tamén en mantemento). **Sen cookies e sen gardar a IP**: só un hash diario non reversible (IP + user-agent + sal secreto + día) para contar visitantes únicos, máis dispositivo, navegador, idioma e orixe (só o dominio). Ignórase bots, `/crm` e os ids de reserva (`/reservas/xxx` cóntase como `/reservas`).
+- Admin: `GET /api/v1/admin/analytics/summary?days=30` (1–365): visitas, visitantes (suma dos únicos de cada día), xente agora (5 min), serie diaria, seccións, páxinas, orixes, dispositivos, navegadores e idiomas. No CRM: pestana **Estatísticas**.
+- Táboa `page_views` (créase soa). Bórranse as visitas de máis de 400 días ao arrancar.
+- Se tes varios workers/réplicas da API, o antirrebote e o límite por IP son por proceso.
+
+## Imaxes dos eventos
+As imaxes dos eventos gárdanse sempre como ficheiro (URL `/api/v1/photos/<uid>/file`), nunca en base64: ao gardar un evento cunha imaxe base64 conviértese; ao arrancar migráronse as antigas e repáranse as que apuntaban á súa propia ruta `/events/evt_N/image`.

@@ -11,6 +11,7 @@ from app.db import Base, engine
 from app.db import SessionLocal
 from app.models import AppConfig, Event, EventCategory
 from sqlalchemy import select
+from app.analytics import admin_router as analytics_admin_router, public_router as analytics_public_router, purge_old_pageviews
 from app.routers.admin_api import router as admin_router
 from app.routers.public_api import router as public_router
 from app.routers.session_api import router as session_router
@@ -122,6 +123,7 @@ def _startup():
         seed_menu_tags(db)
         migrate_menu_images(db)
         migrate_event_images(db)
+        purge_old_pageviews(db)
     finally:
         db.close()
 
@@ -132,6 +134,7 @@ _MAINTENANCE_ALLOWED_PREFIXES = (
     "/api/v1/auth",
     "/api/v1/status",
     "/api/v1/config",
+    "/api/v1/analytics",
 )
 
 
@@ -180,5 +183,7 @@ app.include_router(site_public_router)
 app.include_router(site_admin_router)
 app.include_router(gallery_public_router)
 app.include_router(gallery_admin_router)
+app.include_router(analytics_public_router)
+app.include_router(analytics_admin_router)
 app.include_router(public_router)
 app.include_router(admin_router)
