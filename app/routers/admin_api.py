@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import logging
 
 from datetime import datetime, timedelta
@@ -617,8 +618,7 @@ def list_project_requests(limit: int = 100, offset: int = 0, db: Session = Depen
                 proposalDescription=it.proposal_description,
                 proposalBio=it.proposal_bio,
                 proposalSocials=it.proposal_socials,
-                proposalHasFile=it.proposal_has_file,
-                proposalFileBase64=it.proposal_file_base64,
+                proposalHasFile=bool(it.proposal_has_file or it.proposal_file_base64),
                 isRead=it.is_read,
                 readAt=it.read_at,
                 createdAt=it.created_at,
@@ -626,6 +626,54 @@ def list_project_requests(limit: int = 100, offset: int = 0, db: Session = Depen
             for it in items
         ]
     )
+
+
+def _lead_or_404(db: Session, lead_id: str) -> ProjectContact:
+    if not lead_id.startswith("lead_"):
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        db_id = int(lead_id.split("_", 1)[1])
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Not found")
+    lead = db.execute(select(ProjectContact).where(ProjectContact.id == db_id)).scalar_one_or_none()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Not found")
+    return lead
+
+
+@router.get("/contacts/projects/{lead_id}/file")
+def download_project_file(lead_id: str, db: Session = Depends(get_db)):
+    """Arquivo adxunto dunha proposta (gárdase en base64; a lista xa non o leva para non pesar MB)."""
+    lead = _lead_or_404(db, lead_id)
+    raw_b64 = lead.proposal_file_base64 or ""
+    if not raw_b64:
+        raise HTTPException(status_code=404, detail="Sen arquivo")
+    declared, _, payload = raw_b64.partition(",") if raw_b64.startswith("data:") else ("", "", raw_b64)
+    try:
+        data = base64.b64decode(payload, validate=False)
+    except Exception:
+        raise HTTPException(status_code=422, detail="Arquivo non válido")
+    if data.startswith(b"%PDF-"):
+        mime, ext = "application/pdf", "pdf"
+    elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime, ext = "image/png", "png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        mime, ext = "image/jpeg", "jpg"
+    else:
+        mime, ext = "application/octet-stream", "bin"  # nunca se serve como HTML
+    return Response(
+        content=data,
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="proposta_{lead.id}.{ext}"', "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.delete("/contacts/projects/{lead_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project_request(lead_id: str, db: Session = Depends(get_db)):
+    lead = _lead_or_404(db, lead_id)
+    db.delete(lead)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/contacts/projects/stats", response_model=ProjectContactAdminStatsResponse)

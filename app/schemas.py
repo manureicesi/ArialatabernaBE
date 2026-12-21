@@ -210,7 +210,7 @@ class ContactProjectsOut(BaseModel):
 class ProjectContactAdminItem(BaseModel):
     id: str
     name: str
-    email: EmailStr
+    email: str
     phone: str | None = None
     company: str | None = None
     subject: str
@@ -223,7 +223,7 @@ class ProjectContactAdminItem(BaseModel):
     proposalBio: str | None = None
     proposalSocials: str | None = None
     proposalHasFile: bool = False
-    proposalFileBase64: str | None = None
+    proposalFileBase64: str | None = None  # xa non se envía na lista: usa /contacts/projects/{id}/file
     isRead: bool = False
     readAt: datetime | None = None
     createdAt: datetime
