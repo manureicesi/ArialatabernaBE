@@ -85,3 +85,8 @@ Edítanse no CRM (*Xestión Eventos*): `GET/POST/PUT/DELETE /api/v1/admin/event-
 
 ## Horario de cociña
 Clave de configuración `horario-cocina` (liñas separadas por `|`). Amósase na carta (apartado Cociña) e en Reservas; baleira = non se amosa.
+
+## Fotos agochadas e icona da web
+- Unha foto pode estar **agochada** (`isHidden`): fica na biblioteca do admin pero non sae na galería pública. Pódese subir xa agochada (campo `hidden`) ou cambiar con `PUT /admin/photos/{id}` ou en bloque con `POST /admin/photos/visibility` (`{ids, hidden}`).
+- A icona da web gárdase na config `icono-web` (uid dunha foto). `GET /api/v1/photos/{uid}/icon` devolve un PNG cadrado de 256×256 (público, tamén en mantemento). Baleiro = icona por defecto.
+- A columna `photos.is_hidden` engádese soa ao arrancar.
