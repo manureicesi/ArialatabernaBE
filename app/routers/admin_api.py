@@ -15,7 +15,7 @@ from app.db import get_db
 from app.models import AppConfig, MenuItem, MenuItemType, ProjectContact, ScheduleDay, ServiceWindow, Event, Reservation, ReservationStatus, Customer
 from app.models import MenuCategory, MenuCategoryI18n
 from app.images import InvalidImage
-from app.menu_images import normalize_image_url, photo_url, release_menu_image, store_menu_image
+from app.menu_images import is_event_proxy_url, normalize_image_url, photo_url, release_menu_image, store_menu_image
 from app.settings import settings
 from app.routers.site_api import _item_count, seed_menu_tags
 from app.schemas import (
@@ -725,6 +725,7 @@ def list_events(
                 timezone=it.timezone,
                 description=it.description,
                 category=it.category,
+                imageUrl=it.image_url or None,
                 locationName=it.location_name,
                 isPublished=it.is_published,
                 createdAt=it.created_at,
@@ -736,6 +737,15 @@ def list_events(
     )
 
 
+def _event_image(db: Session, url: str | None, current: str | None = None) -> str:
+    """Imaxe do evento: sempre unha URL (foto da galería/interna ou externa), nunca base64.
+    A ruta pública /events/evt_N/image non se garda (é só un alias): conserva a imaxe actual."""
+    url = (url or "").strip()
+    if is_event_proxy_url(url):
+        return current or ""
+    return _image_or_400(db, url) or ""
+
+
 @router.post("/events", response_model=EventCreateResponse, status_code=status.HTTP_201_CREATED)
 def create_event(payload: EventCreate, db: Session = Depends(get_db)):
     ev = Event(
@@ -745,7 +755,7 @@ def create_event(payload: EventCreate, db: Session = Depends(get_db)):
         timezone=payload.timezone,
         description=payload.description,
         category=payload.category,
-        image_url=payload.imageUrl,
+        image_url=_event_image(db, payload.imageUrl),
         location_name=payload.locationName,
         is_published=payload.isPublished,
     )
@@ -774,11 +784,15 @@ def update_event(event_id: str, payload: EventUpdate, db: Session = Depends(get_
     ev.timezone = payload.timezone
     ev.description = payload.description
     ev.category = payload.category
-    ev.image_url = payload.imageUrl
+    old_event_url = ev.image_url
+    ev.image_url = _event_image(db, payload.imageUrl, ev.image_url)
     ev.location_name = payload.locationName
     ev.is_published = payload.isPublished
 
     db.add(ev)
+    db.flush()
+    if old_event_url != ev.image_url:
+        release_menu_image(db, old_event_url, ignore_event_id=ev.id)
     db.commit()
     return {"status": "updated"}
 
@@ -834,7 +848,10 @@ def delete_event(event_id: str, db: Session = Depends(get_db)):
     if not ev:
         raise HTTPException(status_code=404, detail="Not found")
 
+    old_event_url = ev.image_url
     db.delete(ev)
+    db.flush()
+    release_menu_image(db, old_event_url)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

@@ -288,6 +288,7 @@ class EventAdminListItem(BaseModel):
     timezone: str = "Europe/Madrid"
     description: str
     category: str
+    imageUrl: str | None = None
     locationName: str | None = None
     isPublished: bool = False
     createdAt: datetime

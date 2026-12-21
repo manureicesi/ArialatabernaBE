@@ -143,6 +143,8 @@ def get_event_image(event_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="No image available")
 
     # Imaxe da galería (ou outra ruta propia): redirección á ruta de ficheiro.
+    if url.startswith("/api/v1/events/"):
+        raise HTTPException(status_code=404, detail="No image available")  # evita bucles co propio alias
     if url.startswith("/") and not url.startswith("//"):
         return RedirectResponse(url, status_code=307)
 
