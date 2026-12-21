@@ -705,6 +705,17 @@ def mark_project_request_read(lead_id: str, db: Session = Depends(get_db)):
     return {"id": f"lead_{lead.id}", "isRead": lead.is_read}
 
 
+@router.post("/contacts/projects/{lead_id}/unread")
+def mark_project_request_unread(lead_id: str, db: Session = Depends(get_db)):
+    lead = _lead_or_404(db, lead_id)
+    if lead.is_read:
+        lead.is_read = False
+        lead.read_at = None
+        db.add(lead)
+        db.commit()
+    return {"id": f"lead_{lead.id}", "isRead": lead.is_read}
+
+
 @router.get("/events", response_model=EventAdminListResponse)
 def list_events(
     status: str = "all",
