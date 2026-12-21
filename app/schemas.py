@@ -356,6 +356,7 @@ class PhotoOut(BaseModel):
     folderId: int | None = None
     isCover: bool = False
     coverOrder: int = 0
+    isHidden: bool = False
     url: str
     thumbUrl: str
     createdAt: datetime
@@ -389,6 +390,12 @@ class PhotoUpdate(BaseModel):
     filename: str | None = Field(None, min_length=1, max_length=255)
     # Distínguese "non enviado" de null (= mover a "sen carpeta") con model_fields_set.
     folderId: int | None = None
+    isHidden: bool | None = None
+
+
+class PhotosVisibility(BaseModel):
+    ids: list[int] = Field(..., min_length=1, max_length=500)
+    hidden: bool
 
 
 class PhotosMove(BaseModel):

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import os
 import secrets
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile, status
+from PIL import Image, ImageOps
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
@@ -25,6 +27,7 @@ from app.schemas import (
     PhotoOut,
     PhotosDelete,
     PhotosMove,
+    PhotosVisibility,
     PhotoUpdate,
     PublicFolder,
     PublicPhoto,
@@ -57,6 +60,7 @@ def _photo_out(p: Photo) -> PhotoOut:
         folderId=p.folder_id,
         isCover=p.is_cover,
         coverOrder=p.cover_order,
+        isHidden=bool(p.is_hidden),
         url=_url(p.uid),
         thumbUrl=_thumb_url(p.uid),
         createdAt=p.created_at,
@@ -101,6 +105,26 @@ def photo_thumb(uid: str, request: Request, db: Session = Depends(get_db)):
     return _serve(db, uid, request, thumb=True)
 
 
+@public_router.get("/photos/{uid}/icon")
+def photo_icon(uid: str, request: Request, db: Session = Depends(get_db)):
+    """Icona cadrada (256 px, PNG) feita co centro da foto: vale para a icona da web (favicon)."""
+    etag = f'"{uid}-i"'
+    headers = {"Cache-Control": "public, max-age=3600", "ETag": etag, "X-Content-Type-Options": "nosniff"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=headers)
+    row = db.execute(select(Photo.thumb).where(Photo.uid == uid)).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Foto non atopada")
+    try:
+        with Image.open(io.BytesIO(row[0])) as src:
+            icon = ImageOps.fit(src.convert("RGBA"), (256, 256), Image.LANCZOS, centering=(0.5, 0.5))
+        buf = io.BytesIO()
+        icon.save(buf, format="PNG", optimize=True)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail="Non se puido facer a icona") from exc
+    return Response(content=buf.getvalue(), media_type="image/png", headers=headers)
+
+
 @public_router.get("/gallery", response_model=GalleryResponse)
 def public_gallery(db: Session = Depends(get_db)):
     """Fotos visibles: as das carpetas públicas e as que non están en ningunha carpeta."""
@@ -112,7 +136,7 @@ def public_gallery(db: Session = Depends(get_db)):
     cond = Photo.folder_id.is_(None)
     if public_ids:
         cond = cond | Photo.folder_id.in_(public_ids)
-    photos = db.execute(select(Photo).where(cond, Photo.in_gallery.is_(True)).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
+    photos = db.execute(select(Photo).where(cond, Photo.in_gallery.is_(True), Photo.is_hidden.is_(False)).order_by(Photo.created_at.desc(), Photo.id.desc())).scalars().all()
 
     counts: dict[int, int] = {}
     for p in photos:
@@ -153,6 +177,7 @@ def list_photos(db: Session = Depends(get_db)):
 def upload_photo(
     file: UploadFile = File(...),
     folder_id: int | None = Form(None),
+    hidden: bool = Form(False),
     db: Session = Depends(get_db),
 ):
     if folder_id is not None:
@@ -182,6 +207,7 @@ def upload_photo(
         size_bytes=len(processed.data),
         data=processed.data,
         thumb=processed.thumb,
+        is_hidden=hidden,
     )
     db.add(photo)
     db.commit()
@@ -200,9 +226,21 @@ def update_photo(photo_id: int, payload: PhotoUpdate, db: Session = Depends(get_
         photo.folder_id = payload.folderId
     if payload.filename is not None:
         photo.filename = payload.filename.strip()[:255] or photo.filename
+    if payload.isHidden is not None:
+        photo.is_hidden = payload.isHidden
     db.commit()
     db.refresh(photo)
     return _photo_out(photo)
+
+
+@admin_router.post("/photos/visibility")
+def set_photos_visibility(payload: PhotosVisibility, db: Session = Depends(get_db)):
+    """Amosa ou agocha varias fotos da galería pública (seguen no CRM e poden usarse de portada ou icona)."""
+    result = db.execute(
+        update(Photo).where(Photo.id.in_(payload.ids), Photo.in_gallery.is_(True)).values(is_hidden=payload.hidden)
+    )
+    db.commit()
+    return {"updated": result.rowcount}
 
 
 @admin_router.post("/photos/move", response_model=dict)

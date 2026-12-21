@@ -217,6 +217,8 @@ class Photo(Base):
 
     # False = imaxe interna (ex. foto dun prato/viño): ten URL propia pero non aparece na galería.
     in_gallery: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    # Foto da biblioteca (sae no CRM) que non se amosa na galería pública: icona da web, portadas, etc.
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
 

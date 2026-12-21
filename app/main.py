@@ -50,6 +50,7 @@ DEFAULT_CONFIG = {
     "mail-contacto": "@",
     "horario": "",
     "horario-cocina": "",
+    "icono-web": "",
     "direccion": "Zona dos Viños, A Estrada",
     "url-google-maps": "",
     "url-img-hone": "",
@@ -90,7 +91,7 @@ def _add_missing_columns() -> None:
 
     wanted = {
         "nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")],
-        "photos": [("in_gallery", "BOOLEAN NOT NULL DEFAULT 1")],
+        "photos": [("in_gallery", "BOOLEAN NOT NULL DEFAULT 1"), ("is_hidden", "BOOLEAN NOT NULL DEFAULT 0")],
         "photo_folders": [("is_default", "BOOLEAN NOT NULL DEFAULT 0")],
     }
     insp = inspect(engine)
@@ -140,6 +141,7 @@ async def maintenance_guard(request: Request, call_next):
         request.method != "OPTIONS"
         and path.startswith("/api/v1/")
         and not path.startswith(_MAINTENANCE_ALLOWED_PREFIXES)
+        and not (path.startswith("/api/v1/photos/") and path.endswith("/icon"))  # a icona da web tamén vale en mantemento
     ):
         enabled, message = await run_in_threadpool(get_maintenance_state)
         if enabled and not has_admin_session(request):
