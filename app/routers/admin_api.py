@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 
 import os
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
-from sqlalchemy import select, func
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
@@ -412,29 +412,82 @@ def _reservation_to_out(r: Reservation) -> ReservationOut:
     )
 
 
+def _like_escape(v: str) -> str:
+    return v.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 @router.get("/reservations", response_model=list[ReservationOut])
 def list_reservations_from_today(
     limit: int = 100,
     offset: int = 0,
+    q: str | None = None,
+    status_filter: str | None = Query(None, alias="status"),
+    date_from: str | None = None,
+    date_to: str | None = None,
+    scope: str = "upcoming",
+    order: str = "asc",
     db: Session = Depends(get_db),
 ):
+    """Reservas con buscador.
+
+    - `scope`: `upcoming` (de hoxe en diante, o por defecto), `past` (anteriores a hoxe) ou `all`.
+    - `date_from` / `date_to` (YYYY-MM-DD) acoutan por data e teñen prioridade sobre `scope`.
+    - `q`: texto en nome, teléfono, correo, observacións ou código (resv_12 / 12).
+    - `status`: PENDING, CONFIRMED, CANCELLED, REJECTED.
+    - `order`: `asc` ou `desc` (por data e hora).
+    """
     if limit < 1 or limit > 500:
         raise HTTPException(status_code=400, detail="Invalid limit")
     if offset < 0:
         raise HTTPException(status_code=400, detail="Invalid offset")
+    if scope not in ("upcoming", "past", "all") or order not in ("asc", "desc"):
+        raise HTTPException(status_code=400, detail="Invalid filter")
+    for d in (date_from, date_to):
+        if d is not None:
+            try:
+                datetime.strptime(d, "%Y-%m-%d")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid date")
 
     today = datetime.utcnow().strftime("%Y-%m-%d")
-    rows = (
-        db.execute(
-            select(Reservation)
-            .where(Reservation.date >= today)
-            .order_by(Reservation.date.asc(), Reservation.time.asc(), Reservation.id.asc())
-            .offset(offset)
-            .limit(limit)
-        )
-        .scalars()
-        .all()
-    )
+    stmt = select(Reservation)
+
+    if date_from or date_to:
+        if date_from:
+            stmt = stmt.where(Reservation.date >= date_from)
+        if date_to:
+            stmt = stmt.where(Reservation.date <= date_to)
+    elif scope == "upcoming":
+        stmt = stmt.where(Reservation.date >= today)
+    elif scope == "past":
+        stmt = stmt.where(Reservation.date < today)
+
+    if status_filter:
+        try:
+            stmt = stmt.where(Reservation.status == ReservationStatus(status_filter.upper()))
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid status")
+
+    term = (q or "").strip()
+    if term:
+        like = f"%{_like_escape(term)}%"
+        conds = [
+            Reservation.customer_name.ilike(like, escape="\\"),
+            Reservation.customer_phone.ilike(like, escape="\\"),
+            Reservation.customer_email.ilike(like, escape="\\"),
+            Reservation.notes.ilike(like, escape="\\"),
+        ]
+        digits = term.lower().removeprefix("resv_")
+        if digits.isdigit():
+            conds.append(Reservation.id == int(digits))
+        stmt = stmt.where(or_(*conds))
+
+    if order == "desc":
+        stmt = stmt.order_by(Reservation.date.desc(), Reservation.time.desc(), Reservation.id.desc())
+    else:
+        stmt = stmt.order_by(Reservation.date.asc(), Reservation.time.asc(), Reservation.id.asc())
+
+    rows = db.execute(stmt.offset(offset).limit(limit)).scalars().all()
     return [_reservation_to_out(r) for r in rows]
 
 

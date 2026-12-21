@@ -91,6 +91,7 @@ def _add_missing_columns() -> None:
     wanted = {
         "nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")],
         "photos": [("in_gallery", "BOOLEAN NOT NULL DEFAULT 1")],
+        "photo_folders": [("is_default", "BOOLEAN NOT NULL DEFAULT 0")],
     }
     insp = inspect(engine)
     for table, cols in wanted.items():

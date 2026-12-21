@@ -366,6 +366,7 @@ class PhotoFolderOut(BaseModel):
     name: str
     position: int
     isPublic: bool
+    isDefault: bool = False
     count: int = 0
 
 
@@ -379,6 +380,7 @@ class PhotoFolderUpdate(BaseModel):
 
     name: str | None = Field(None, min_length=1, max_length=120)
     isPublic: bool | None = None
+    isDefault: bool | None = None
 
 
 class PhotoUpdate(BaseModel):
@@ -420,6 +422,8 @@ class PublicFolder(BaseModel):
 class GalleryResponse(BaseModel):
     folders: list[PublicFolder]
     photos: list[PublicPhoto]
+    # Carpeta que debe abrirse por defecto (None = todas as fotos).
+    defaultFolderId: int | None = None
 
 
 class EventCategoryOut(BaseModel):

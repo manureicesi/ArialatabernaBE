@@ -119,9 +119,12 @@ def public_gallery(db: Session = Depends(get_db)):
         if p.folder_id is not None:
             counts[p.folder_id] = counts.get(p.folder_id, 0) + 1
 
+    visible = [f for f in folders if counts.get(f.id, 0) > 0]
+    default = next((f.id for f in visible if f.is_default), None)
     return GalleryResponse(
-        folders=[PublicFolder(id=f.id, name=f.name, count=counts.get(f.id, 0)) for f in folders if counts.get(f.id, 0) > 0],
+        folders=[PublicFolder(id=f.id, name=f.name, count=counts.get(f.id, 0)) for f in visible],
         photos=[_public_photo(p) for p in photos],
+        defaultFolderId=default,
     )
 
 
@@ -243,7 +246,7 @@ def set_covers(payload: CoversSet, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 
 def _folder_out(f: PhotoFolder, count: int) -> PhotoFolderOut:
-    return PhotoFolderOut(id=f.id, name=f.name, position=f.position, isPublic=f.is_public, count=count)
+    return PhotoFolderOut(id=f.id, name=f.name, position=f.position, isPublic=f.is_public, isDefault=bool(f.is_default), count=count)
 
 
 @admin_router.get("/photo-folders", response_model=list[PhotoFolderOut])
@@ -281,6 +284,10 @@ def update_folder(folder_id: int, payload: PhotoFolderUpdate, db: Session = Depe
         folder.name = name
     if payload.isPublic is not None:
         folder.is_public = payload.isPublic
+    if payload.isDefault is not None:
+        if payload.isDefault:
+            db.execute(update(PhotoFolder).where(PhotoFolder.id != folder_id).values(is_default=False))
+        folder.is_default = payload.isDefault
     db.commit()
     count = db.execute(select(func.count(Photo.id)).where(Photo.folder_id == folder_id, Photo.in_gallery.is_(True))).scalar() or 0
     return _folder_out(folder, count)
