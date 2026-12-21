@@ -97,6 +97,7 @@ def _add_missing_columns() -> None:
         "nav_items": [("visible", "BOOLEAN NOT NULL DEFAULT 1")],
         "photos": [("in_gallery", "BOOLEAN NOT NULL DEFAULT 1"), ("is_hidden", "BOOLEAN NOT NULL DEFAULT 0")],
         "photo_folders": [("is_default", "BOOLEAN NOT NULL DEFAULT 0")],
+        "reservations": [("public_token", "VARCHAR(36) NULL")],
     }
     insp = inspect(engine)
     for table, cols in wanted.items():
@@ -107,6 +108,19 @@ def _add_missing_columns() -> None:
             if name not in existing:
                 with engine.begin() as conn:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
+def _backfill_reservation_tokens(db) -> None:
+    """Dá un UUID ás reservas antigas que aínda non o teñen (os enlaces vellos resv_N deixan de valer)."""
+    import uuid
+    from sqlalchemy import select
+    from app.models import Reservation
+
+    rows = db.execute(select(Reservation).where(Reservation.public_token.is_(None))).scalars().all()
+    for r in rows:
+        r.public_token = str(uuid.uuid4())
+    if rows:
+        db.commit()
 
 
 @app.on_event("startup")
@@ -126,6 +140,7 @@ def _startup():
         seed_menu_tags(db)
         migrate_menu_images(db)
         migrate_event_images(db)
+        _backfill_reservation_tokens(db)
         purge_old_pageviews(db)
     finally:
         db.close()

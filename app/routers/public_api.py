@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -570,7 +572,7 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     except Exception:
         base_url = None
 
-    manage_path = f"/reservas/{reservation_public_id(r.id)}"
+    manage_path = f"/reservas/{r.public_token}"
     manage_url = f"{base_url}{manage_path}" if base_url else manage_path
 
     ctx = {
@@ -612,13 +614,18 @@ def create_reservation(payload: ReservationCreate, db: Session = Depends(get_db)
     )
 
 
+def _reservation_by_token(db: Session, token: str) -> Reservation | None:
+    """Busca por token UUID. Os ids numéricos (resv_N) non serven para acceder aos datos."""
+    try:
+        token = str(uuid.UUID(token))
+    except (ValueError, AttributeError):
+        return None
+    return db.execute(select(Reservation).where(Reservation.public_token == token)).scalar_one_or_none()
+
+
 @router.get("/reservations/{reservation_id}", response_model=ReservationOut)
 def get_reservation(reservation_id: str, db: Session = Depends(get_db)):
-    if not reservation_id.startswith("resv_"):
-        raise HTTPException(status_code=404, detail="Not found")
-    db_id = int(reservation_id.split("_", 1)[1])
-
-    r = db.execute(select(Reservation).where(Reservation.id == db_id)).scalar_one_or_none()
+    r = _reservation_by_token(db, reservation_id)
     if not r:
         raise HTTPException(status_code=404, detail="Not found")
 
@@ -636,11 +643,7 @@ def get_reservation(reservation_id: str, db: Session = Depends(get_db)):
 
 @router.post("/reservations/{reservation_id}/cancel", response_model=ReservationOut)
 def cancel_reservation(reservation_id: str, payload: CancelReservation, db: Session = Depends(get_db)):
-    if not reservation_id.startswith("resv_"):
-        raise HTTPException(status_code=404, detail="Not found")
-    db_id = int(reservation_id.split("_", 1)[1])
-
-    r = db.execute(select(Reservation).where(Reservation.id == db_id)).scalar_one_or_none()
+    r = _reservation_by_token(db, reservation_id)
     if not r:
         raise HTTPException(status_code=404, detail="Not found")
 
@@ -660,7 +663,7 @@ def cancel_reservation(reservation_id: str, payload: CancelReservation, db: Sess
     except Exception:
         base_url = None
 
-    manage_path = f"/reservas/{reservation_public_id(r.id)}"
+    manage_path = f"/reservas/{r.public_token}"
     manage_url = f"{base_url}{manage_path}" if base_url else manage_path
 
     ctx = {

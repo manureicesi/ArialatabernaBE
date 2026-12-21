@@ -117,3 +117,8 @@ Aplícanse á disponibilidade (`GET /availability`, motivo `FULL` ou `PARTY_SIZE
 Os emails usan `app/email_templates/_base.html` (cabeceira/pé con logos) e `_macros.html`.
 Os logos (`assets/`) van incrustados no correo (CID), non precisan URL externa.
 O pé toma enderezo, teléfono e email da configuración do CRM. Cada plantilla ten versión `.html` e `.txt`.
+
+## Enlaces de reserva
+
+O enlace público de cada reserva usa un UUID aleatorio (`/reservas/<uuid>`), non o id numérico.
+Os enlaces antigos `resv_N` xa non serven; as reservas existentes reciben o seu UUID ao arrancar.

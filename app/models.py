@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import enum
+import uuid
 from datetime import date, datetime
 from typing import Optional
 
@@ -94,6 +95,9 @@ class Reservation(Base):
     date: Mapped[str] = mapped_column(String(10), index=True)  # YYYY-MM-DD
     time: Mapped[str] = mapped_column(String(5), index=True)  # HH:MM
     party_size: Mapped[int] = mapped_column(Integer)
+
+    # Token aleatorio (UUID) para o enlace público de xestión: non se pode adiviñar nin deducir do id.
+    public_token: Mapped[str | None] = mapped_column(String(36), unique=True, index=True, nullable=True, default=lambda: str(uuid.uuid4()))
 
     customer_name: Mapped[str] = mapped_column(String(120))
     customer_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)

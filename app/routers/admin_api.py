@@ -516,7 +516,7 @@ def _send_confirmation_email(db: Session, r: Reservation) -> None:
             base_url = cfg.value.strip().rstrip("/")
     except Exception:
         base_url = None
-    manage_path = f"/reservas/{reservation_public_id(r.id)}"
+    manage_path = f"/reservas/{r.public_token}"
     manage_url = f"{base_url}{manage_path}" if base_url else manage_path
 
     ctx = {
@@ -633,7 +633,7 @@ def cancel_reservation_admin(reservation_id: str, payload: CancelReservation, db
                 base_url = cfg.value.strip().rstrip("/")
         except Exception:
             base_url = None
-        manage_path = f"/reservas/{reservation_public_id(r.id)}"
+        manage_path = f"/reservas/{r.public_token}"
         manage_url = f"{base_url}{manage_path}" if base_url else manage_path
 
         ctx = {
