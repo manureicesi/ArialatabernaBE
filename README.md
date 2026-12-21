@@ -99,3 +99,7 @@ Clave de configuración `horario-cocina` (liñas separadas por `|`). Amósase na
 
 ## Imaxes dos eventos
 As imaxes dos eventos gárdanse sempre como ficheiro (URL `/api/v1/photos/<uid>/file`), nunca en base64: ao gardar un evento cunha imaxe base64 conviértese; ao arrancar migráronse as antigas e repáranse as que apuntaban á súa propia ruta `/events/evt_N/image`.
+
+## Rider técnico (ficheiro descargable)
+- CRM → Config → **Rider técnico**: sube un PDF, PNG ou JPG (máx. `MAX_UPLOAD_MB`, 15 por defecto). Amósase na páxina de Proxectos, debaixo do título e antes do formulario, cun botón de descarga. Sen ficheiro, non se amosa nada.
+- API: `GET /api/v1/site-files` (listado público), `GET /api/v1/site-files/rider-tecnico` (descarga), `POST|DELETE /api/v1/admin/site-files/rider-tecnico` (admin). O tipo valídase polo contido real do ficheiro; gárdase na táboa `site_files`.

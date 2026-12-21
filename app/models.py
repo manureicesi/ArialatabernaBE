@@ -271,3 +271,17 @@ class PageView(Base):
     device: Mapped[str] = mapped_column(String(16), default="desktop")
     browser: Mapped[str] = mapped_column(String(24), default="other")
     lang: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+
+
+class SiteFile(Base):
+    """Ficheiros descargables da web configurables desde o CRM (por exemplo o rider técnico en PDF/PNG)."""
+
+    __tablename__ = "site_files"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(BigBinary, deferred=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
